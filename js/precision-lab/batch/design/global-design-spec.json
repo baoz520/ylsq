@@ -1,0 +1,42 @@
+{
+  "specId": "GLOBAL-DESIGN-v1",
+  "scope": "全部页面与组件（3D 前端 11 组件 + 运营后台 9 视图 + 独立页 + 验收台），tokens 全局唯一，禁止逐页自定义",
+  "baselineDisclosure": "[AI提案] tokens / [默认值] 视觉门禁阈值 / [AI自建基准] 目标效果图由本规范解析绘制，门禁为一致性校验，非用户设计稿。",
+  "tokens": {
+    "color": {
+      "bg": "#0f1626", "surface": "#182236", "surface-alt": "#1f2b42",
+      "canvas": "#111a2c", "text": "#e8eef8", "text-muted": "#93a4bf",
+      "border": "#2a3a55", "accent": "#4f8cff", "accent-soft": "#2f5fb8",
+      "success": "#10b981", "warning": "#f59e0b", "danger": "#ef4444",
+      "care-self": "#10b981", "care-dependent": "#ef4444", "care-public": "#94a3b8"
+    },
+    "font": { "family": "system-ui, -apple-system, 'Segoe UI', sans-serif", "size": { "xs": 11, "sm": 12, "md": 14, "lg": 18, "xl": 24 }, "weight": { "normal": 400, "medium": 600, "bold": 700 } },
+    "spacing": { "none": 0, "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24 },
+    "radius": { "sm": 4, "md": 8, "lg": 12, "pill": 999 },
+    "shadow": { "sm": "0 2px 8px rgba(0,0,0,.25)", "md": "0 6px 20px rgba(0,0,0,.35)" },
+    "motion": { "fast": 120, "normal": 220, "lift": -1 }
+  },
+  "thresholds": {
+    "ssimMin": 0.9, "mseMax": 0.01, "deltaEMax": 3, "positionDeviationMax_px": 2,
+    "tokenUsageMin": 1.0, "maxQuarantinedPages": 0, "globalSSIMMin": 0.9, "worstPageSSIMMin": 0.85
+  },
+  "pageTree": {
+    "twin3d": { "id": "twin3d", "name": "3D 数字孪生", "src": "js/src/App.vue", "components": ["SceneView", "SpaceTree", "DetailPanel", "AnalysisPanel", "HealthPanel", "SafetyPanel", "ServicePanel", "RoomSensorView", "BarTrend", "LineTrend"], "layers": ["常态", "风险", "热力", "设备", "护理任务", "能耗", "人员"] },
+    "admin": { "id": "admin", "name": "运营后台", "src": "web/index.html", "views": ["dashboard", "alerts", "risk", "rooms", "devices", "health", "analysis", "services", "settings"] },
+    "home": { "id": "home", "name": "独居家庭户型", "src": "web/home.html" },
+    "lab": { "id": "lab", "name": "建模验收台", "src": "js/precision-lab/index.html" }
+  },
+  "componentTree": {
+    "layout": ["topbar", "sidebar", "viewport", "statusbar"],
+    "widgets": ["kpiCard", "filterChip", "dataTable", "drawer", "chart", "sceneLabel", "tag"]
+  },
+  "states": {
+    "hover": { "transform": "translateY(var(--motion-lift))", "shadow": "var(--shadow-md)" },
+    "active": { "borderColor": "var(--color-accent)", "background": "var(--color-accent-soft)" },
+    "loading": { "opacity": 0.6, "skeleton": "var(--color-surface-alt)" },
+    "empty": { "color": "var(--color-text-muted)", "placeholder": "暂无数据" },
+    "error": { "color": "var(--color-danger)", "border": "var(--color-danger)" }
+  },
+  "layerRelation": "3D 容器位于 viewport 底层(z-index:0)，UI 面板绝对定位于上层(z-index:10)，事件透传由 pointer-events 控制，互不遮挡",
+  "responsive": { "breakpoints": [390, 768, 1440], "mobileOverflow": false }
+}

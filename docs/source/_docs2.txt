@@ -1,0 +1,793 @@
+===== D:\ylsq\馨福颐养数字孪生系统说明.docx exists=True
+[Normal] SMART ELDERLY CARE  ·  DIGITAL TWIN
+[Normal] 馨福颐养
+[Normal] 社区数字孪生与运营后台
+[Normal] 系 统 说 明 文 档
+[Normal] ——————————————————————————
+[Normal] 文档版本   v1.1.0
+适用系统   3D 数字孪生 5174 · 运营后台 5175（含独居家庭 2D） · Flask 服务 5000 · TCP 接入 8888
+覆盖内容   架构原理 · 3D 场景 · 后端服务 · 后台视图 · 数据流 · 部署 · 修复记录 · 风险指挥中心
+编写日期   2026 年 12 月 9 日
+[Normal] 目  录
+[Normal] 第 1 章   项目概述	 4
+[Normal] 1.1 建设背景　1.2 系统组成　1.3 核心能力　1.4 关键指标
+[Normal] 第 2 章   技术架构	 7
+[Normal] 2.1 总体分层　2.2 技术选型　2.3 服务端口　2.4 目录结构
+[Normal] 第 3 章   3D 数字孪生前端	 9
+[Normal] 3.1 场景数据　3.2 建模与坐标　3.3 镜头飞行　3.4 剖切　3.5 拾取　3.6 传感器视图　3.7 屋顶信息
+[Normal] 第 4 章   后端服务	 17
+[Normal] 4.1 运行结构　4.2 REST API　4.3 数据模型　4.4 KPI　4.5 模块数据　4.6 WebSocket　4.7 TCP 接入　4.8 告警闭环
+[Normal] 第 5 章   运营后台	 23
+[Normal] 5.1 设计系统　5.2 路由视图　5.3 九个页面　5.4 图表实现　5.5 轮询　5.6 交互
+[Normal] 第 6 章   数据流与实时同步	 34
+[Normal] 6.1 轮询链路　6.2 WebSocket 链路　6.3 TCP 链路　6.4 一致性与幂等
+[Normal] 第 7 章   部署与运行	 36
+[Normal] 7.1 环境要求　7.2 启动步骤　7.3 环境变量　7.4 验证清单　7.5 常见问题
+[Normal] 第 8 章   问题修复记录	 39
+[Normal] 8.1 镜头遮挡　8.2 弹窗重复　8.3 模块空白　8.4 其他修正
+[Normal] 第 9 章   风险指挥中心与数据持久化	 42
+[Normal] 9.1 目标　9.2 持久化　9.3 空间编码　9.4 事件与任务　9.5 接口　9.6 七图层　9.7 热力　9.8 时间线　9.9 独居家庭　9.10 验收
+[Normal] 附　录   截图清单与报文示例	 48
+[Normal] A 截图清单　B TCP 报文示例　C 接口速查
+[Normal] 说明：本文档所有截图均取自实际运行中的系统（1493×932 视口），未做后期拼接；文中数值为演示数据，接入真实业务库后由后端统一计算。
+[Normal] 第 1 章  项目概述
+[Normal] 1.1 建设背景
+[Normal] 养老机构的日常运营同时面对三类问题：现场看不见、运营算不清、风险管不住。管理者需要随时知道某栋楼某一层某个房间住着谁、体征如何、设备是否在线；需要按月度看清入住率、收入结构与人力负荷；更需要在老人跌倒、夜间离床、燃气超标等事件发生的瞬间收到提醒并完成处置闭环。
+[Normal] 馨福颐养项目用「一个 3D 数字孪生前端 + 一个运营后台 + 一个业务后端」来回应这三类问题：3D 端负责空间与现场的直观呈现，后台负责业务台账与流程闭环，后端负责数据汇聚、指标计算与多源接入。两端共享同一套 REST 接口与同一份数据（内存 + SQLite 持久化），因此任何一端的状态变更都会在 2 秒内反映到另一端。
+[Normal] 1.2 系统组成
+[Normal] 系统由三个可独立启动的部分组成，彼此通过 HTTP 与 WebSocket 通信，互不耦合部署。
+[Normal] 3D 端、运营后台与独居家庭页均可单独访问：3D 端 http://127.0.0.1:5174/ ，后台 http://127.0.0.1:5175/#/dashboard ，独居家庭页 http://127.0.0.1:5175/home.html 。后端不可用时，前端会自动降级到内置演示数据，页面不会白屏。
+[Normal] 1.3 核心能力
+[Normal] 1.4 关键指标
+[Normal] 以下指标由后端 /api/kpi 实时计算，3D 端顶部 KPI 条与后台仪表盘读取同一份结果，保证两端数字一致。
+[Normal] 第 2 章  技术架构
+[Normal] 2.1 总体分层
+[Normal] 系统按「展示层 — 服务层 — 接入层 — 数据层」四层划分。展示层包含 3D 端与后台两个独立应用；服务层是 Flask 提供的 REST 与 WebSocket；接入层是 8888 端口的 TCP 服务，负责把异构设备报文翻译成统一数据模型；数据层由进程内存热数据与 SQLite 持久化库组成：空间、设备、住客、事件、护理任务与风险统计落库，KPI 仍按内存数据实时计算。
+[Normal] 2.2 技术选型
+[Normal] 2.3 服务端口
+[Normal] 2.4 目录结构
+[Normal] 目录划分遵循「按职责分层」而非「按文件类型堆放」：scene 只负责几何与材质，components 只负责交互与布局，composables 只负责状态与副作用，data 只负责数据获取与派生。这样 3D 场景可以脱离页面单独测试，数据层也可以在不改渲染代码的前提下替换为真实接口。
+[Normal] 第 3 章  3D 数字孪生前端
+[Normal] 3.1 场景数据来源
+[Normal] 场景不是导入的模型文件，而是由 src/data/community.js 中的结构化数据在运行时生成。该文件定义了 6 栋建筑、每栋的楼层数、每层的房间编号规则、房间类型、床位、住客、护理等级、标签以及初始告警。后端返回的房间与告警数据会合并进同一份数据源，因此 3D 场景里的颜色、人数、告警标记与后台表格始终对应。
+[Normal] 3.2 建模方式与坐标约定
+[Normal] 所有几何体由 BoxGeometry、PlaneGeometry、CylinderGeometry 等基础图元组合而成。坐标单位为米，Y 轴向上，楼栋沿 X 轴排布、房间沿 Z 轴分南北两排。层高 3.2 米，标准房间开间 4.2 米、进深 6 米，与详情面板中「25㎡ 单人间」的面积口径一致。
+[Normal] 每栋楼由「楼板 + 外墙 + 窗带 + 屋顶」四部分组成：楼板用浅色长方体，外墙按房间切分为独立面片以便单独高亮，窗带用半透明材质并叠加自发光边缘，屋顶用带坡度的几何体并单独保存引用，供剖切时淡出。树、道路、球场、水景等环境元素以低面数图元散布，目的是提供尺度参照，而不是追求写实。
+[Normal] 材质统一使用 MeshStandardMaterial，配合半球光与平行光形成柔和明暗。房间颜色由 getRoomColor() 根据状态计算：正常为米白，空置为浅灰，告警按级别取橙/红，选中态叠加紫色自发光描边。这样同一套几何可以表达四种业务状态，不需要为每种状态准备模型。
+[Normal] 3.3 镜头飞行的实现原理
+[Normal] 镜头飞行是 3D 端最影响体验的部分。实现上维护一个「当前位姿」与「目标位姿」，每帧按缓动函数插值，而不是直接把相机瞬移。位姿包含相机位置、观察点（lookAt）与视场角，飞行时长按层级设定为 0.9～1.6 秒，缓动函数使用 easeInOutCubic，使起步与收尾都没有突兀感。
+[Normal] 四个层级各自计算目标位姿：
+[List Bullet] focusCampus()：回到全社区俯视，相机位于场景中心上方偏南，观察点为社区几何中心，视野覆盖 6 栋建筑。
+[List Bullet] focusBuilding(id)：根据楼栋包围盒计算，相机沿楼栋正面法线后退约 1.6 倍楼高，观察点为楼体中部，保证整栋入画且不被相邻楼栋遮挡。
+[List Bullet] focusFloor(buildingId, floor)：观察点抬到该层楼板高度，相机抬高并前移，形成 30° 左右的俯角，使该层平面完整可见。
+[List Bullet] focusRoom(roomId)：先判断房间位于南排还是北排，再沿该排的外侧法线取视点，从建筑外部斜向看进房间。这一点是后续修复的关键，详见 8.1 节。
+[Normal] 图 3-1　社区全景：6 栋建筑、道路、绿化与实时 KPI 条
+[Normal] 3.4 楼层剖切与房间剖切
+[Normal] 进入楼栋后，右侧面板列出 1F～6F。点击楼层时执行三件事：把该层以上所有楼层网格的 visible 置为 false，把屋顶材质透明度在 400 毫秒内从 1 降到 0 并最终隐藏，同时把该层楼板略微上移避免与相机近裁剪面冲突。返回时按相反顺序恢复，透明度动画保证不会出现「整栋楼突然消失」的跳变。
+[Normal] 进入房间时，房间的外墙与相邻隔墙被切开：实现上不是做真实的布尔运算，而是按房间朝向隐藏朝向相机一侧的墙面，并保留室内家具、床、床头柜、卫浴与设备模型。室内另有一层地面材质替换，用于区分「剖切态」与「外观态」。
+[Normal] 图 3-2　楼栋视图：分层入口、楼栋台账、巡检计划与屋顶信息入口
+[Normal] 图 3-3　楼层视图：上方楼层与屋顶已隐藏，右侧列出本层 16 个房间
+[Normal] 3.5 房间拾取与详情联动
+[Normal] 拾取使用 Three.js 的 Raycaster：把鼠标位置归一化为设备坐标，向场景发射射线，命中对象的 userData.roomId 即为目标房间。为避免楼板挡住房间，射线检测只对「房间面片」层生效，环境与楼板放在单独的 Group 中并跳过。命中后依次执行：设置选中房间、更新右侧 DetailPanel、触发镜头飞行、在空间树中展开对应楼层并高亮房间编号。
+[Normal] 右侧面板展示房间类型、面积、楼层、住客信息（姓名、年龄、性别、护理等级、床位、入住时间、家属联系方式、标签）、四项环境指标（温度、湿度、CO₂、用电）与设备清单，底部提供「发起呼叫」与「护理记录」两个动作。这些数据全部来自同一份 room 对象，不需要额外请求。
+[Normal] 图 3-4　房间视图：外墙剖切后可见室内布置，右侧为住客与环境详情
+[Normal] 3.6 房间传感器视图
+[Normal] 传感器视图是一个独立于主场景的轻量渲染器：它使用单独的 canvas 与 camera，只加载当前房间的室内几何（墙面、地板、顶面、床、桌椅、窗、门），因此不会与主场景的剖切状态互相干扰。视图打开时主场景暂停渲染以节省 GPU，关闭后恢复。
+[Normal] 该视图的意义在于把「设备」落到空间位置上：智能空调在墙面高处、新风系统在顶面、门磁在门框、温湿度计在床头、智能灯控在顶面中央。设备以带图标的标签悬浮在对应位置，点击可查看该设备的实时读数。底部标签栏与右侧设备清单同源，保证两处显示一致。
+[Normal] 图 3-5　房间传感器视图：室内第一视角与五类设备标签
+[Normal] 3.7 屋顶信息弹窗
+[Normal] 屋顶信息是建筑运维的入口。在楼栋视图右侧点击「屋顶信息」，弹出居中卡片，展示屋顶材料（多级坡瓦）、屋顶面积（1232㎡）、保养状态（正常）、最近巡检（2026-11-08）与下次巡检（2026-12-08），底部注明「预留接入巡检/报修系统」。数据来自后端 /api/roofinfos，按楼栋 ID 索引，前端不做硬编码。
+[Normal] 图 3-6　屋顶信息弹窗
+[Normal] 3.8 紧急告警弹窗
+[Normal] 当 WebSocket 或轮询带回一条「紧急」级别且尚未处理的新告警时，3D 端会在屏幕中央弹出告警卡片，包含告警类型、来源设备、房间号、涉及长者、发生时间与「定位房间」按钮。卡片带脉冲光晕与轻微抖动，确保值班人员不会漏看。点击「定位房间」会关闭弹窗并直接飞行到该房间，同时打开详情面板。
+[Normal] 为了避免同一条告警反复弹出，前端维护一个去重集合，键为「告警 ID + 时间 + 来源 + 房间」，同一组合在会话内只弹一次；后端在 TCP 侧另有 10 秒窗口去重，两层防护共同保证既不会漏报，也不会刷屏。
+[Normal] 图 3-7　紧急告警弹窗：跌倒告警，可一键定位到 A-108
+[Normal] 第 4 章  后端服务
+[Normal] 4.1 运行结构
+[Normal] 后端是一个单文件 Flask 应用（js/backend/app.py），启动时完成四件事：生成基础数据、计算 KPI 与楼栋汇总、启动 WebSocket 推送线程、启动 TCP 监听线程。此外可选启动「网关主动连接器」，用于对接那些只做 TCP Server、需要客户端去拉取数据的网关。
+[Normal] 4.2 REST 接口
+[Normal] 4.3 数据模型
+[Normal] 数据模型以房间为中心组织：楼栋包含楼层，楼层包含房间，房间包含住客、设备、环境读数与告警引用。告警单独成表，通过 roomId 关联房间；遥测单独成表，通过 roomId 关联房间。这样设计的好处是「一屏所需的数据可以用一次房间查询取全」，减少前端请求次数。
+[Normal] 4.4 KPI 计算
+[Normal] KPI 不缓存、不落库，每次请求现算。人数取所有房间住客列表去重后的长度；床位数为各房间 beds 之和；入住率为两者之比并四舍五入到整数百分比；待处置告警为状态不等于「已闭环」的条数；平均温度为所有房间 env.temp 的均值。由于计算依赖的是同一份内存与数据库数据，3D 端与后台在同一时刻请求会得到完全相同的数字。
+[Normal] 4.5 模块数据的构建
+[Normal] 健康档案、生活服务、运营分析三个后台页面曾经出现空白，原因是后端早期返回的字段名与前端契约不一致（例如后端返回 mealsToday，前端读取 summary.meals）。修复方案是在后端新增 _build_module_data()，在启动生成基础数据后调用一次，按前端 data/modules.js 的兜底结构逐字段构建。
+[Normal] 该函数不是写死一堆常量，而是尽量从真实住客数据推导：遍历所有房间的住客，用稳定哈希生成心率、血氧、收缩压/舒张压、体温、睡眠、步数与用药依从率；把住客标签聚合为慢病分布；按护理等级与异常指标推导风险等级；用告警表统计开放数与紧急数；用 KPI 推导入住率趋势与人均照护比。这样后台看到的数字与 3D 端住客卡片能对得上。
+[Normal] 四类模块均附带 updatedAt 字段，前端据此显示「数据更新于」时间；接口返回前会补齐该字段，避免前端读取 undefined。
+[Normal] 4.6 WebSocket 推送
+[Normal] WebSocket 端点位于 /ws，使用 flask-sock 实现。服务端每 2 秒组装一次快照（KPI + 告警前 N 条 + 变化中的房间遥测），广播给当前所有连接。客户端收到后只做增量合并，不整页重绘。连接断开时服务端从集合中移除，不影响其他客户端。
+[Normal] 采用「推送 + 轮询」双通道的原因是：WebSocket 负责低延迟（告警、遥测），HTTP 轮询负责兜底（WS 被代理拦截或网络抖动时仍能拿到数据）。两者写入同一个响应式 store，后到者覆盖先到者，不会出现重复渲染。
+[Normal] 4.7 TCP 多源接入
+[Normal] 8888 端口是一个按行分帧的 JSON 服务：每个客户端建立连接后可发送 hello 声明身份，随后持续发送 telemetry 与 alert；服务端逐行解析，兼容粘包与半包。为了适配不同厂商的字段命名，接入层内置别名映射表，例如 temp / temperature / t 都映射到温度，co2 / co2ppm 都映射到 CO₂。
+[Normal] 接入层还实现了四道保护：一是 180 秒空闲超时，长期无数据的连接自动关闭；二是 TCP keepalive（30 秒探测、5 秒间隔），用于发现半开连接；三是 10 秒告警去重，键为「房间 + 类型 + 级别」，避免设备抖动导致重复告警；四是单条报文长度上限与 JSON 解析异常捕获，异常计入 /api/ingest/status 的 errors，不会拖垮整个监听线程。
+[Normal] 统计信息可通过 /api/ingest/status 查询，返回当前客户端列表、累计消息数、遥测数、告警数、错误数、最后消息时间与最后错误。后台「系统设置」页的接口清单中已列出该端点，便于联调时快速确认数据是否真的进来了。
+[Normal] 4.8 告警闭环状态机
+[Normal] 告警有四个状态：待处置、已派单、处理中、已闭环。状态只能单向推进，已闭环不可回退。每次推进都要求携带处理人，后端把 handler 与时间写回告警对象，并通过 WebSocket 广播。后台工单表的操作列根据当前状态动态显示「派单 / 开始处理 / 确认闭环」，避免出现非法操作。
+[Normal] 第 5 章  运营后台
+[Normal] 5.1 设计系统
+[Normal] 后台采用 Light Dashboard 风格：浅灰底、白色卡片、靛蓝主色、圆角 12～16px、细边框与极轻投影。所有页面共用一套 CSS 变量，颜色、间距、字号不在组件里写死，改一处即可全局生效。图表颜色从 INDIGO_SHADES 取色，保证同一页面内多图表的色相一致。
+[Normal] 字体使用系统字体栈（Segoe UI / PingFang SC / Microsoft YaHei），数字统一使用等宽数字特性，保证表格中数值纵向对齐。表头固定、行高 44px、悬浮高亮，长表格在卡片内滚动而不是整页滚动。
+[Normal] 5.2 路由与视图
+[Normal] 后台是一个零依赖的原生 SPA：监听 hashchange，根据 #/xxx 切换视图函数，视图函数返回 HTML 字符串后挂载到主容器。状态集中在 store 对象中，包含 kpi、alerts、buildings、rooms、modules、risk、filters、lastSync 等字段；每次轮询只更新 store 并重绘当前视图，不重建整个页面。
+[Normal] 5.3 八个页面
+[Normal] 5.3.1 仪表盘
+[Normal] 仪表盘回答「今天整体怎么样」。顶部四个指标卡片分别是在住长者、床位入住率、开放告警、当班护理，每张卡片带环比标签与口径说明。中部左侧是近 12 个月入住率面积折线图，右侧是护理等级环形图（中心显示在住总数）。底部是今日告警时段柱状图与楼栋入住率条形图，右上角「打开 3D 数字孪生」可直接跳转到 5174。
+[Normal] 图 5-1　运营仪表盘
+[Normal] 5.3.2 实时告警
+[Normal] 告警页是闭环的主战场。顶部四个指标为开放告警、今日已闭环、平均响应时长、设备在线率。工单表按时间倒序，列包含时间、告警编号、类型、房间、级别、状态、处理人、操作。筛选标签为全部/待处置/已派单/处理中/待复核/已闭环，右侧提示「点击右侧按钮推进状态，闭环后不可回退」。表格每 2 秒自动刷新，处理人统一记录为「运营后台」。
+[Normal] 图 5-2　实时告警工单
+[Normal] 5.3.3 楼栋房间
+[Normal] 房间页提供 278 间房的完整台账。顶部四个指标为房间总数、在住长者、空置房间、平均室温。筛选区支持按楼栋（A/B/C/认知照护/社区服务/健康管理）、楼层、房间号或住客姓名搜索。表格展示房间、楼栋、楼层、户型、住客、床位占用、温度、CO₂、状态与详情按钮；CO₂ 超过 1000ppm 的行以红色数值提示，便于发现通风不良房间。
+[Normal] 图 5-3　楼栋房间台账
+[Normal] 5.3.4 设备状态
+[Normal] 设备页把 1,363 台设备按 12 类聚合（3D 设备图层另读 devices 表，共 1,790 台）。左侧「在线率最低设备」用横向条形图排序，右侧「离线点位清单」列出每类设备的覆盖数、在线数与离线数，底部是完整在线明细表。这个页面的设计意图是「先看短板，再看全量」：值班人员通常只关心哪类设备掉线最多，而不是逐台翻表。
+[Normal] 图 5-4　设备状态与离线点位
+[Normal] 5.3.5 健康档案
+[Normal] 健康页覆盖 344 位长者。顶部为监测人数、异常体征、平均心率、用药依从率。中部左侧是近 7 日心率与血氧双线图，右侧是睡眠时长柱状图（当前均值 6.8 小时）。底部左侧慢病分布（失眠 121、糖尿病 116、关节炎 113、高血压 108、骨质疏松 107……），右侧今日用药执行（晨间 338/344、午间 330/344、晚间 306/344，合计 974 人次）。依从率低于 80% 的长者会自动进入重点随访名单。
+[Normal] 图 5-5　健康档案
+[Normal] 5.3.6 生活服务
+[Normal] 生活服务页把餐饮、活动、保洁、探访四类事务放在一屏。顶部为今日供餐 598 份、活动 5 场、保洁完成 4/6 区、满意度 96.2%。中部左侧是今日活动表（书法课、康复训练、健康讲座、手工制作、太极拳，含报名进度条），右侧是保洁进度（按区域、负责人、百分比、状态）。底部左侧探访登记，右侧三餐菜单与卡路里。
+[Normal] 图 5-6　生活服务
+[Normal] 5.3.7 运营分析
+[Normal] 分析页面向管理者。顶部为本月收入 128.0 万、成本 98.0 万、利润 30.0 万、整体入住率 87%。中部左侧 12 个月入住率趋势，右侧收入结构环形图（床位费 46%、护理费 32%、餐饮费 12%、其他 10%）。底部左侧近 7 日用电量柱状图（约 1,213～1,340 kWh），右侧人员负荷（护士 78%、护理员 86%、安保 54%、餐饮 72%、保洁 68%），负荷超过 85% 的岗位会提示增派机动人员。
+[Normal] 图 5-7　运营分析
+[Normal] 5.3.8 系统设置
+[Normal] 设置页用于联调与运维。左侧可修改 API 地址、3D 地址、核心刷新间隔（默认 2 秒）、模块刷新间隔（默认 5 秒）与自动刷新开关，提供保存、测试连接、恢复默认三个动作；配置保存在浏览器 localStorage，不写入后端。右侧显示系统信息（数据源、后端状态、最近同步、告警处理人、状态链、前端版本）与接口清单。
+[Normal] 图 5-8　系统设置
+[Normal] 5.3.9 风险热力
+[Normal] 风险热力页（#/risk）是风险指挥中心在后台的入口。顶部四张 KPI 卡片分别显示风险事件总数、最高风险空间、高风险空间（事件数 ≥ 3）与有风险空间占比；下方可按今日 / 近 7 天 / 近 30 天以及跌倒、SOS、烟感、火警等事件类型筛选。
+[Normal] 页面中部用 SVG 平面热力散点把事件按空间坐标投到平面上，圆点半径与颜色随事件数变化（1 起绿色、2 起橙色、3 起及以上红色），悬停显示空间编号、名称与事件类型；右侧空间风险排行按事件数降序列出前 12 个空间。该页与 3D 热力图层共用 /api/risk/heatmap，仅渲染方式不同：后台用于排查与讲解，3D 端用于空间态势。
+[Normal] 5.4 图表实现
+[Normal] 后台没有引入 ECharts 等图表库，所有图表由原生 SVG 手绘。折线图按数据点计算坐标并生成 path，面积图在折线下方补一条闭合路径填充半透明渐变；环形图用 stroke-dasharray 控制每段弧长，中心留白显示总量；柱状图用 rect 按最大值归一化高度；横向条形图用 rect 宽度表示比例。这样做的收益是：体积几乎为零、颜色完全可控、动画只需 CSS transition、打印与截图都清晰。
+[Normal] 5.5 轮询与实时同步
+[Normal] 后台启动时并行请求 /api/kpi、/api/alerts、/api/buildings/summary，随后每 2 秒刷新核心数据，每 5 秒刷新四个业务模块；设备与护理任务图层每 8 秒刷新，风险热力在切换图层或筛选时按需拉取。每次请求完成后更新 store.lastSync 并重绘当前视图；请求失败时保留上一次数据，仅在右下角把状态点变为「连接中断」，不清空页面。这样即使后端短暂重启，值班人员看到的仍是上一份可用数据。
+[Normal] 自动刷新可以在设置页关闭，关闭后仍可通过右上角「刷新数据」手动触发。所有轮询使用 AbortController，切换路由时取消未完成请求，避免旧视图的数据覆盖新视图。
+[Normal] 5.6 交互细节
+[List Bullet] 抽屉：房间、设备、告警的「详情」以右侧抽屉打开，抽屉内数据与表格同源，不额外请求。
+[List Bullet] 筛选与分页：健康档案按风险等级筛选并分页（每页 15 条），房间按楼栋与楼层筛选，筛选状态保存在 store.filters 中，切换页面再回来仍然保留。
+[List Bullet] 状态推进：告警操作按钮根据状态渲染，点击后立即本地更新并在 2 秒内被后端回写覆盖，避免出现「点了没反应」。
+[List Bullet] 空态与加载态：数据未到达时显示「正在加载…」，筛选无结果时显示「当前筛选条件下没有告警」，而不是空白表格。
+[List Bullet] 响应式：侧栏固定 232px，内容区自适应；窗口宽度小于 1200px 时 KPI 卡片从四列变为两列。
+[Normal] 第 6 章  数据流与实时同步
+[Normal] 6.1 HTTP 轮询链路
+[Normal] 轮询是最可靠的同步方式：前端每 2 秒发起一次 GET，后端加锁读取内存与 SQLite 数据并序列化为 JSON，前端收到后合并进 store。链路短、易排查，缺点是延迟上限为 2 秒、请求数随客户端线性增长。对养老场景而言，2 秒的延迟完全可以接受，因此把轮询作为主通道。
+[Normal] 6.2 WebSocket 链路
+[Normal] WebSocket 用于把「变化」主动推给前端，主要承载告警与遥测。后端 _ws_push_loop 每 2 秒广播一次快照；前端 onmessage 解析后按 roomId、alertId 合并。相比轮询，WS 的优势是告警到达即推送，不需要等下一个轮询周期；劣势是连接可能被代理或休眠打断，所以必须保留轮询兜底。
+[Normal] 前端对 WS 断线做了指数退避重连（1s、2s、4s…上限 30s），并在界面右上角显示「后端已连接 / 连接中断」状态。重连成功后立即补一次全量拉取，保证断线期间的变化不丢失。
+[Normal] 6.3 TCP 接入链路
+[Normal] 设备侧通过 8888 端口接入。完整链路为：设备/网关建立 TCP 连接 → 发送 hello 声明身份 → 持续发送 telemetry 与 alert → 接入层解析并按别名映射归一化 → 加锁写入内存并同步 SQLite → 触发 WS 广播 → 前端 2 秒内可见。异常报文不会中断连接，只会累加 errors 计数并记录最后错误信息。
+[Normal] 6.4 一致性与幂等
+[Normal] 第 7 章  部署与运行
+[Normal] 7.1 环境要求
+[Normal] 7.2 启动步骤
+[Normal] 建议按「后端 → 3D 端 → 后台」的顺序启动，这样前端首次加载即可连上后端，不会先显示降级数据。
+[Normal] 后端启动后会打印监听地址与 TCP 接入状态；3D 端启动后访问 http://127.0.0.1:5174/ ；后台访问 http://127.0.0.1:5175/#/dashboard 。若 5174 被占用，Vite 会自动切换到下一个可用端口，以后台设置页填写的 3D 地址为准。
+[Normal] 7.3 环境变量
+[Normal] 7.4 验证清单
+[Normal] 部署完成后按以下顺序自检，可以快速判断是「服务没起来」还是「数据没进来」：
+[List Bullet] 访问 /api/health，返回 status=ok 说明后端存活。
+[List Bullet] 访问 /api/kpi，确认 residents、beds、occupancy 三个数字合理。
+[List Bullet] 访问 /api/ingest/status，确认 clients 列表与 messages 计数在增长。
+[List Bullet] 打开 3D 端，右上角应显示「后端已连接」与当前时间。
+[List Bullet] 打开后台仪表盘，右下角应显示「后端已连接 127.0.0.1:5000」。
+[List Bullet] 发送一条测试告警，确认 3D 端弹窗与后台工单同时出现。
+[Normal] 7.5 常见问题
+[Normal] 第 8 章  问题修复记录
+[Normal] 以下几项是联调阶段影响体验最明显的问题，记录原因与修复方式，供后续维护参考。
+[Normal] 8.1 房间镜头被楼板遮挡
+[Normal] 现象
+[Normal] 从楼层视图点击 A-301 进入房间时，镜头飞到房间上方，但视线被上一层楼板挡住，只能看到一片灰色平面，看不到室内。南排房间（如 A-312）表现正常，北排房间必现。
+[Normal] 原因
+[Normal] 早期 focusRoom 的实现是「房间中心正上方 + 固定高度」，没有考虑房间位于北排还是南排。北排房间的北侧紧邻建筑外墙，相机从正上方下降时正好穿过上层楼板；而南排房间南侧是建筑外沿，视线可以绕开。
+[Normal] 修复
+[Normal] 改为按排向取外侧法线：先判断房间 z 坐标位于建筑中心线的南侧还是北侧，再从该侧的外部斜上方取视点，观察点落在房间中心偏内侧。这样相机始终位于建筑外侧，视线不会被楼板或外墙挡住。同时在 community.js 中补齐房间的 height、roomDepth、roomWidth、roofColor、type 等派生字段，保证飞行计算有完整的几何参数。
+[Normal] 验证
+[Normal] 分别进入 A 座 3F 的 A-301（北排）与 A-312（南排），两者都能完整看到室内家具与设备，镜头无穿模、无遮挡；返回楼层与返回社区动画正常。
+[Normal] 8.2 紧急告警弹窗重复弹出
+[Normal] 现象
+[Normal] TCP 侧同一条跌倒告警因设备重发被写入多次，3D 端每隔 2 秒轮询到「新的」告警对象就弹一次窗，值班人员需要反复点关闭。
+[Normal] 原因
+[Normal] 前端只按告警 ID 去重，但 TCP 接入层每次生成新 ID，导致同一条物理事件被视为多条告警；同时后端去重窗口缺失。
+[Normal] 修复
+[Normal] 前端改为按「ID + 时间 + 来源 + 房间」组合去重，并维护会话级集合，同一组合只弹一次；后端在 TCP 侧增加 10 秒窗口去重，键为「房间 + 类型 + 级别」，重复报文只更新遥测不新建告警。两层防护后，同一条事件最多产生一条工单、一次弹窗。
+[Normal] 验证
+[Normal] 连续发送 3 条相同跌倒告警，后台只新增 1 条工单，3D 端只弹 1 次窗；间隔 15 秒后再发，能正常产生新告警。
+[Normal] 8.3 后台三个模块页面空白
+[Normal] 现象
+[Normal] 健康档案、生活服务、运营分析三个页面打开后只有标题，表格与图表区域显示「暂无符合条件的数据」或加载态不消失。
+[Normal] 原因
+[Normal] 后端 /api/modules/* 返回的是早期演示结构，字段名与前端 app.js 读取的路径不一致。例如后端返回 summary.mealsToday，前端读取 summary.meals；后端返回 events 数组，前端读取 activities；运营分析缺少 occupancyTrend、energy、staffLoad、revenueSplit 四个数组。前端拿不到字段就渲染空态。
+[Normal] 修复
+[Normal] 在 app.py 中新增 _build_module_data()，在启动生成基础数据后调用，按前端 data/modules.js 的兜底结构逐字段构建四类模块数据。数据尽量从真实住客与告警推导：体征由稳定哈希生成、慢病由住客标签聚合、开放告警数取自告警表、入住率趋势与人均照护比取自 KPI。修复后四个接口返回的键与前端读取路径完全对齐。
+[Normal] 验证
+[Normal] 重启后端后访问四个模块接口，返回结构包含全部必需键；刷新后台，健康档案显示 344 人监测与 974 人次用药，生活服务显示 598 份供餐与 5 场活动，运营分析显示 128.0 万收入与 12 个月入住率趋势，页面无空态。
+[Normal] 8.4 其他修正
+[Normal] 第 9 章  风险指挥中心与数据持久化
+[Normal] 9.1 建设目标与总体变化
+[Normal] 2026 年 11 月 18 日交付的风险指挥中心，把系统从「看得见」推进到「管得住」。这次升级没有推翻原有分层结构，而是在数据层与服务层补齐空间编码、持久化、事件闭环与风险聚合，并在 3D 端和后台增加对应视图。
+[Normal] 变化集中在四个方面：一是空间、设备、住客、事件、任务统一落到 SQLite；二是告警从四状态扩展为五状态，增加「待复核」；三是 3D 端从单一告警着色扩展为七个业务图层，并加入可筛选的风险热力；四是后台新增风险热力页与独居家庭 2D 页。下表把新增能力、实现方式与主要代码位置对应起来。
+[Normal] 9.2 SQLite 持久化
+[Normal] 数据层由 database.py 统一封装，使用 Python 标准库 sqlite3，不引入外部数据库依赖。数据库文件位于 js/backend/data/ylsq.db，首次启动自动建表；启动时 _migrate_to_db 把内存中程序化生成的空间、设备与住客幂等写入，重启不会重复插入。
+[Normal] 设备在线状态与基线告警由 _seed_device_status、_persist_baseline_alerts 在启动时播种：前者写入 online_status 与 last_seen，供 3D 设备图层和离线提示使用；后者把基线告警写入 events 与 event_actions，保证热力图和时间线在演示环境中有数据可看。遥测与告警经 TCP 或 REST 进入后，除更新内存外也同步落库。
+[Normal] 当前演示库共 312 个空间、1,790 台设备、344 位住客、48 条护理任务、10 条事件和 15 条事件动作。需要说明的是，后台设备页仍沿用安全模块的 12 类聚合口径（1,363 台、在线率 97.5%），而 3D 设备图层与 /api/devices 读取 devices 表的 1,790 台（在线 1,655 / 离线 135），两者统计范围不同，不是数据矛盾。
+[Normal] 9.3 空间统一编码
+[Normal] 空间表用一套编码贯穿 3D 场景、后台与接口：6 栋楼为 A~F，楼层为 A-F1、A-F2 这样的「楼栋-楼层」格式，房间沿用 A-101 的编号，公共区域使用 PUB-GARDEN、PUB-SPORT、PUB-PARK、PUB-GATE、PUB-CANTEEN、PUB-HALL、PUB-ACTIVITY 七个固定编号。spaces 表同时保存 parent_id，楼栋下挂楼层与公共区域，楼层下挂房间，形成可递归的空间树。
+[Normal] 每条空间记录都带 x、z、width、depth 与 floor，3D 端据此生成几何体，热力图据此把事件投到平面坐标。因为编码统一，同一事件可以在 3D 房间、后台风险排行与热力散点之间无损跳转，不再依赖名称匹配。
+[Normal] 9.4 设备、事件与护理任务
+[Normal] 设备表按空间挂接，记录设备类型、在线状态、最后上报时间与遥测 JSON。事件表保存事件类型、风险等级、来源、置信度与状态，来源区分真实设备、模拟数据与测试报文。护理任务通过 space_id 与 event_id 关联到具体空间和事件，列表按状态、责任人与空间过滤。
+[Normal] 告警状态在后端统一映射为五个值，后台按钮与 3D 端高亮都读取同一套状态：
+[Normal] 3D 端每 8 秒轮询一次设备与任务，状态变化会同步刷新房间着色和悬浮窗；事件时间线由 event_actions 按时间排序返回，后台抽屉按动作顺序展示处理人、动作与结果。任务按 due_at 判断是否超时，超时任务在护理任务图层显示为红色。
+[Normal] 9.5 新增接口
+[Normal] 新增接口都挂在 Flask 5000 端口，沿用原有 JSON 结构。列表接口支持按空间、类型、状态过滤，事件列表额外支持 limit 与 offset 分页；写接口成功后返回更新后的记录，前端据此立即刷新，不等待下一次轮询。
+[Normal] /api/risk/heatmap 只做聚合读取，不在请求时写入统计表；事件创建或状态变更时调用 update_risk_stats 更新 risk_statistics，热力图仍以 events 实时聚合为准，避免统计表与事件表不一致。所有接口在无数据时返回空数组而不是 null，前端可以安全地做 map 与 reduce。
+[Normal] 9.6 七图层与图例
+[Normal] 3D 端顶部提供七个图层：常态、风险、热力、设备、护理任务、能耗、人员。切换图层后，场景按当前业务重新着色，并在视口上方显示该图层的颜色图例，避免「红绿黄」缺少解释。
+[Normal] 常态图层用浅绿表示在住、灰绿表示空置、橙色表示有告警；风险图层按告警等级显示紧急红与重要橙；设备图层绿色表示全部在线、砖红表示有设备离线；护理任务按超时红、处理中橙、待处理黄、已完成绿区分；能耗图层用暖橙表示高能耗、青绿表示正常；人员图层用青绿表示在住、浅灰表示空置。热力图层不显示离散图例，改用连续色带与房间发光强度表达事件密度。
+[Normal] 每个图层的图例由 legendItems 计算属性根据当前图层返回，颜色与房间材质共用同一组常量，修改时只需改一处。悬浮窗会同时显示空间编号、名称、当前图层的关键指标与数据来源标识。
+[Normal] 9.7 风险热力图
+[Normal] 热力图接口接受 period 与 type 两个参数：period 取 today、7d、30d，type 取 fall、sos、smoke、fire、sensor、security、other 之一，为空表示全部类型。返回按 space_id 聚合的记录，包含空间名称、x/z 坐标、楼层、事件总数与事件类型列表。
+[Normal] 3D 端在热力图层下按坐标生成发光圆盘，半径与亮度随事件数增加，切换时段或类型时重新拉取并重建热区，不刷新整页。后台 #/risk 用同一份数据画 SVG 散点与排行表，两端的筛选条件与结果保持一致。
+[Normal] 当前演示库的事件集中在少数房间，热力图可以直接看到高风险点位；接入真实设备后，事件会随 TCP 上报持续写入，热力分布随时间窗口自动变化。
+[Normal] 9.8 事件时间线、回放与复核
+[Normal] 事件抽屉分两部分：上半部分是事件基本信息与当前状态，下半部分是时间线。时间线由 /api/events/<eid>/timeline 返回，按时间正序展示创建、派单、开始处理、提交复核、确认闭环等动作，每条包含处理人、动作类型、结果与备注。
+[Normal] 回放按时间线逐步高亮：点击某一步，抽屉定位到对应动作，3D 端同时把镜头对准事件空间并保持高亮，便于复盘处置过程。待复核状态是这次新增的环节，处理人提交复核后事件不会直接闭环，必须由负责人确认，退回时回到处理中。
+[Normal] 9.9 独居家庭 2D
+[Normal] 独居家庭页（home.html）面向居家养老场景，用 720×470 的 SVG 户型图展示厨房、卧室、客厅、卫生间与玄关。图上布置 8 个传感器点位，右侧列表与户型图双向联动：点击列表项高亮对应点位，点击点位滚动到对应列表项。
+[Normal] 点位状态分为在线、离线与告警三态。燃气报警器处于告警时，厨房区域与点位同时红色高亮；门磁传感器离线时显示灰色，并给出最后上报时间。页面数据为演示快照，接入真实家庭网关后可复用同一套点位结构。
+[Normal] 9.10 数据真实性与验收
+[Normal] 交付前做了三类验证：后端 python -m py_compile 通过，前端 vite build 成功，Playwright 走查九个后台页面与 3D 端，控制台无报错、无失败请求。演示数据在界面顶栏标注「🧪 演示数据」，接口返回的 source_type 区分 real、simulated 与 test，避免把测试数据当成真实业务数据。
+[Normal] 验收关注四点：空间编码是否贯通、事件能否从产生走到闭环、热力图筛选是否与 3D 一致、重启后数据是否还在。这四点对应的接口与页面已在前文列出，可按第 7 章的验证清单逐项检查。
+[Normal] 说明：本章数据为 2026-12-09 演示库快照，实际运行数值会随事件与设备上报变化。
+[Normal] 附　录
+[Normal] 附录 A　截图清单
+[Normal] 附录 B　TCP 报文示例
+[Normal] B.1 网关上线
+[Normal] B.2 遥测上报
+[Normal] B.3 告警上报
+[Normal] B.4 保活
+[Normal] 报文使用 UTF-8 编码，以换行符 \n 分隔；单条建议不超过 8KB。服务端对未知字段宽容处理，对缺失 roomId 的遥测报文会尝试用客户端默认房间补齐。
+[Normal] 附录 C　接口速查
+--- table 0 5x4
+组成部分 | 技术栈 | 端口 | 职责
+3D 数字孪生前端 | Vue 3.5 + Three.js 0.180 + Vite 7 | 5174 | 社区全景、楼栋、楼层、房间四级下钻；房间剖切与传感器视角；告警定位、七图层态势与风险热力
+运营后台 | 原生 HTML / CSS / JavaScript（无框架） | 5175 | 仪表盘、告警工单、风险热力、楼栋房间、设备状态、健康档案、生活服务、运营分析、系统设置、独居家庭 2D
+业务后端 | Python + Flask + flask-sock | 5000 | REST 接口、WebSocket 推送、SQLite 持久化、KPI 与模块数据计算
+物联网接入 | 原生 TCP Socket 服务 | 8888 | 多网关/多设备长连接接入，解析遥测与告警报文
+--- table 1 16x3
+能力 | 说明 | 所在位置
+四级空间下钻 | 社区 → 楼栋 → 楼层 → 房间，镜头平滑飞行并同步右侧详情面板 | SceneView.vue / communityScene.js
+楼层与房间剖切 | 进入楼层时隐藏上方楼层与屋顶，进入房间时切开外墙，露出室内家具与设备 | SceneView.vue
+房间传感器视图 | 独立渲染器绘制室内第一视角，展示空调、新风、门磁、温湿度、灯控 | RoomSensorView.vue
+屋顶信息弹窗 | 展示屋顶材料、面积、保养状态、最近/下次巡检，预留巡检报修接口 | DetailPanel.vue / App.vue
+紧急告警弹窗 | 紧急级别告警全屏居中弹出，支持一键定位房间，10 秒内同源告警去重 | App.vue
+告警闭环 | 待处置 → 已派单 → 处理中 → 待复核 → 已闭环，状态、处理人与时间线写回后端 | 后台 app.js / 后端 /api/alerts
+TCP 多源接入 | 多客户端并发接入，支持 hello / telemetry / alert 三类报文与别名映射 | 后端 app.py
+实时同步 | HTTP 轮询 2 秒 + WebSocket 推送双通道 | useTwin.js / app.js
+模块化数据 | 健康、安全、生活、分析四类模块数据由后端按真实住客数据生成 | 后端 _build_module_data()
+七图层态势 | 常态 / 风险 / 热力 / 设备 / 护理任务 / 能耗 / 人员，顶部显示当前图层颜色图例 | SceneView.vue
+风险热力图 | 按房间坐标叠加发光热区，支持今日/近7天/近30天与事件类型筛选 | SceneView.vue / 后台 #/risk
+事件时间线与回放 | 告警抽屉展示处置轨迹，可逐步骤回放高亮 | 后台 app.js / /api/events/<id>/timeline
+护理任务空间化 | 任务按空间着色，超时/处理中/待处理/完成四态，悬浮窗显示任务摘要 | SceneView.vue / /api/tasks
+独居家庭 2D | SVG 户型与 8 个传感器点位，图与列表双向联动 | web/home.html
+数据真实性标识 | 模块面板、悬浮窗、后台顶栏显示真实/模拟/测试来源 | useTwin.js / app.js
+--- table 2 9x3
+指标 | 当前值 | 口径
+楼栋数 | 6 栋 | A/B/C 座 + 认知照护单元 + 社区服务中心 + 康复活动中心
+床位总数 | 396 张 | 各楼栋房间床位累加
+在住长者 | 344 人 | 房间住客列表去重计数
+床位使用率 | 87% | 在住人数 ÷ 床位总数
+护理人员在岗 | 24 人 | 护士 6 + 护理员 15 + 安保 3
+平均年龄 | 82 岁 | 在住长者年龄均值
+待处置告警 | 3 条（基线） | 状态不等于「已闭环」的告警数
+设备在线率 | 97.5%（后台模块口径） | 12 类设备共 1,363 台；3D 设备图层另读 devices 表 1,790 台（在线 1,655 / 离线 135）
+--- table 3 5x3
+层级 | 组成 | 关键实现
+展示层 | 3D 数字孪生（5174）、运营后台（5175） | Vue 3 组合式 API + Three.js 渲染；后台为原生 SPA，hash 路由
+服务层 | Flask 应用（5000） | 按行分帧 JSON、别名映射、去重、空闲超时、keepalive；遥测与告警同步落库
+接入层 | TCP 监听（8888）+ 网关主动连接器 | 内存热数据 + SQLite（spaces/devices/residents/events/care_tasks/event_actions/risk_statistics）
+数据层 | 内存数据模型（CAMPUS / ROOMS / ALERTS / TELEMETRY） | _generate_data() 程序化生成，字段与前端契约一致
+--- table 4 9x3
+技术 | 版本 | 用途与理由
+Vue | 3.5 | 组合式 API 管理跨组件状态，useTwin 提供单一数据源
+Three.js | 0.180 | WebGL 场景渲染，程序化建模无需外部模型文件，加载快、可离线
+Vite | 7 | 开发热更新与生产构建，5174 开发服务器
+Flask | 3.x | 轻量 REST 服务，路由与 JSON 序列化开箱即用
+flask-sock | — | 在 Flask 上提供 /ws WebSocket 端点
+python-docx | 1.2 | 生成本说明文档
+原生 JS / SVG | — | 后台零依赖，图表用 SVG 手绘，避免引入图表库体积
+SQLite | 3（标准库） | 空间、设备、事件、任务与风险统计持久化，零外部依赖
+--- table 5 6x4
+服务 | 端口 | 启动方式 | 访问地址
+Flask 后端 | 5000 | python app.py（js\backend） | http://127.0.0.1:5000
+TCP 接入 | 8888 | 随后端一同启动 | tcp://127.0.0.1:8888
+3D 数字孪生 | 5174 | npm run dev（js） | http://127.0.0.1:5174/
+运营后台 | 5175 | python -m http.server 5175（web） | http://127.0.0.1:5175/#/dashboard
+独居家庭 2D | 5175 | 静态页 home.html（与后台同源） | http://127.0.0.1:5175/home.html
+--- table 6 1x1
+D:\ylsq / ├── js\                        3D 数字孪生 + 后端 / │   ├── src\  / │   │   ├── components\        SceneView / DetailPanel / RoomSensorView / 四大业务面板 / │   │   ├── composables\       useTwin.js（共享状态、轮询、WebSocket、告警流转、图层数据） / │   │   ├── data\              api.js / community.js / modules.js / │   │   └── scene\             communityScene.js（Three.js 程序化建模） / │   ├── backend\               app.py（REST + WS + TCP）、database.py（SQLite）、start-backend.cmd / │   ├── backend\data\          ylsq.db（7 张业务表） / │   ├── electron\              main.cjs（桌面壳） / │   └── scripts\               send-mock-data.py、test-website.mjs / ├── web\                       运营后台 / │   ├── assets\                app.js（SPA）、styles.css（设计系统） / │   ├── index.html             后台入口（hash 路由） / │   └── home.html              独居家庭 2D 户型页 / └── docs\                      说明文档、截图与需求规格 /     ├── screenshots\           15 张运行截图 /     └── compose\spec\          风险指挥中心交付规格
+--- table 7 7x3
+数据对象 | 关键字段 | 用途
+campus | name、address、buildings、kpi | 社区总览面板与 KPI 条
+building | id、name、floors、rooms、position、size | 楼栋体块、标签、楼层列表
+room | id、number、floor、type、beds、residents、area | 房间体块、详情面板、传感器视图
+resident | name、age、gender、care、tags、checkIn | 住客卡片、健康模块、护理等级分布
+alert | id、roomId、type、level、status、time、source | 房间告警色、待处置列表、紧急弹窗
+roofInfo | material、area、status、lastInspect、nextInspect | 屋顶信息弹窗
+--- table 8 1x1
+// SceneView.vue（简化） / function flyTo(targetPos, targetLook, duration = 1200) { /   const fromPos = camera.position.clone() /   const fromLook = controls.target.clone() /   const start = performance.now() /   const tick = (now) => { /     const t = Math.min(1, (now - start) / duration) /     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2 /     camera.position.lerpVectors(fromPos, targetPos, e) /     controls.target.lerpVectors(fromLook, targetLook, e) /     if (t < 1) requestAnimationFrame(tick) /   } /   requestAnimationFrame(tick) / }
+--- table 9 10x3
+线程 / 组件 | 职责 | 关键点
+Flask 主线程 | 处理 REST 请求 | 所有写操作加 data_lock，避免与推送线程竞争
+_ws_push_loop | 每 2 秒向所有 WS 客户端推送快照 | _ws_clients 集合保存连接，异常时自动剔除
+_tcp_listener | 监听 8888，接受多客户端连接 | 每个连接一个守护线程，SO_REUSEADDR + keepalive
+_tcp_gateway_connector | 主动连接外部网关拉取数据 | 由 TCP_GATEWAY_HOSTS 配置，失败后 2 秒重试
+_build_module_data | 启动时构建四类业务模块数据 | 与前端 data/modules.js 结构严格一致
+database.init_db | 启动建表与旧库补列 | SQLite 7 张表，首次启动自动创建
+_migrate_to_db | 把内存空间/设备/住客迁入 SQLite | 幂等 upsert，重启不重复
+_seed_device_status | 播种设备在线/离线与 last_seen | 供 3D 设备图层与离线提示
+_persist_baseline_alerts | 基线告警写入 events 与时间线 | 保证热力/时间线有演示数据
+--- table 10 33x3
+方法 | 路径 | 说明
+GET | /api/health | 健康检查，返回 status 与服务器时间
+GET | /api/campus | 社区基本信息与楼栋索引
+GET | /api/buildings | 全部楼栋（含房间数与入住率）
+GET | /api/buildings/<bid> | 单栋楼详情与楼层房间
+GET | /api/buildings/summary | 楼栋汇总，供后台入住率条形图
+GET | /api/kpi | 核心指标：人数、床位、入住率、告警数、护理人数、均温
+GET | /api/rooms | 全部房间（支持按楼栋、楼层过滤）
+GET | /api/rooms/<rid> | 单房间详情（住客、环境、设备）
+POST | /api/rooms/<rid>/telemetry | 写入房间遥测（温度、湿度、CO₂、用电）
+GET | /api/alerts | 告警列表（按时间倒序）
+POST | /api/alerts | 新建告警（模拟或外部系统调用）
+POST | /api/alerts/<aid>/status | 推进告警状态与处理人
+POST | /api/call | 房间呼叫（写入呼叫记录并生成提醒）
+GET | /api/modules/<name> | 业务模块数据：health / safety / services / analysis
+GET | /api/roofinfos | 全部屋顶信息
+GET | /api/roofinfos/<bid> | 单栋屋顶信息
+GET | /api/floors | 楼层索引（楼栋 → 楼层 → 房间数）
+GET | /api/ingest/status | TCP 接入状态：客户端、消息计数、最后时间、错误
+GET | /api/spaces | 空间列表（按类型、楼栋、父空间过滤）
+GET | /api/devices | 设备列表（按空间、类型、在线状态过滤）
+POST | /api/devices/<did>/status | 更新设备在线状态与 last_seen
+GET | /api/events | 事件列表（按空间、状态、类型过滤，分页）
+POST | /api/events | 创建事件并写入时间线
+POST | /api/events/<eid> | 更新事件状态或属性
+GET | /api/events/<eid>/timeline | 事件处理时间线
+GET | /api/tasks | 护理任务列表（按空间、状态、责任人过滤）
+POST | /api/tasks | 创建护理任务
+POST | /api/tasks/<tid> | 更新任务状态
+GET | /api/risk/heatmap | 风险热力（period=today/7d/30d，type 可选）
+GET | /api/ingest/raw | 最近 TCP 原始报文（联调）
+DELETE | /api/alerts/<aid> | 删除告警
+WS | /ws | 实时推送 KPI、告警、遥测快照
+--- table 11 8x3
+表名 | 关键字段 | 用途
+spaces | space_id、parent_id、space_type、building_id、floor、x/z/width/depth | 统一空间编码与坐标
+devices | device_id、space_id、device_type、online_status、last_seen、telemetry、source_type | 设备台账、在线状态与遥测
+residents | resident_id、name、age、care_level、space_id、bed、tags、data_source | 长者档案与护理等级
+events | event_id、resident_id、space_id、device_id、event_type、risk_level、source、confidence、status | 事件主表
+care_tasks | task_id、event_id、space_id、task_type、assignee_name、due_at、status | 护理任务
+event_actions | action_id、event_id、actor_name、action_type、result、detail | 事件时间线
+risk_statistics | space_id、period、event_type、event_count、risk_score | 按空间/时段聚合风险
+--- table 12 1x1
+def _compute_kpi(): /     residents = sum(len(r['residents']) for r in ROOMS) /     beds = sum(r['beds'] for r in ROOMS) /     return { /         'residents': residents, /         'beds': beds, /         'occupancy': round(residents / beds * 100), /         'openAlerts': len([a for a in ALERTS if a['status'] != '已闭环']), /         'staffOnDuty': 24, /         'avgTemp': round(sum(r['env']['temp'] for r in ROOMS) / len(ROOMS), 1), /     }
+--- table 13 5x3
+模块 | 返回结构 | 关键字段
+health | summary、vitals、conditions、trend、meds | 监测人数、异常人数、平均心率/血氧/睡眠、用药执行人次
+safety | summary、devices、trend | 开放告警、今日闭环、平均响应、在线率、12 类设备
+services | summary、activities、cleaning、visits、menu | 供餐份数、活动场次、保洁进度、探访登记、三餐菜单
+analysis | summary、occupancyTrend、energy、staffLoad、revenueSplit | 收入/成本/利润、12 个月入住率、7 日能耗、岗位负荷、收入结构
+--- table 14 5x3
+报文类型 | 必填字段 | 作用
+hello | type、source、roomId（可选） | 声明网关或设备身份，绑定默认房间，返回 welcome
+telemetry | type、roomId、temp/humidity/co2/power 任意组合 | 写入房间遥测，触发前端 KPI 与详情更新
+alert | type、roomId、alertType、level | 生成告警；紧急级别触发 3D 弹窗与后台工单
+ping | type | 保活，服务端回 pong
+--- table 15 6x4
+当前状态 | 允许动作 | 下一状态 | 写入字段
+待处置 | 派单 | 已派单 | handler、dispatchAt
+已派单 | 开始处理 | 处理中 | handler、acceptAt
+处理中 | 提交复核 | 待复核 | handler、reviewAt
+待复核 | 确认闭环 | 已闭环 | handler、closedAt
+已闭环 | —（只读） | — | —
+--- table 16 11x3
+令牌 | 取值 | 用途
+--bg | #F6F7FB | 页面背景
+--card | #FFFFFF | 卡片与表格背景
+--ink | #1A1D2B | 主文字
+--muted | #6B7280 | 次要文字与说明
+--primary | #4F46E5 | 主色、按钮、图表主系列
+--pos | #10B981 | 正向指标、在线、已完成
+--warn | #F59E0B | 重要告警、处理中
+--danger | #EF4444 | 紧急告警、离线
+radius | 12px / 16px | 卡片 / 弹层
+shadow | 0 1px 2px rgba(16,24,40,.06) | 卡片默认投影
+--- table 17 11x3
+路由 | 视图 | 主要内容
+#/dashboard | 仪表盘 | 四个 KPI、12 个月入住率趋势、护理等级环形图、今日告警时段分布、楼栋入住率
+#/alerts | 实时告警 | 开放/闭环/响应/在线率四个指标、工单表、状态筛选、状态推进
+#/rooms | 楼栋房间 | 房间总数/在住/空置/均温、按楼栋与楼层筛选、搜索、房间详情抽屉
+#/devices | 设备状态 | 12 类设备在线率、最低在线率排行、离线点位清单、在线明细
+#/health | 健康档案 | 监测人数/异常/心率/依从率、体征趋势、睡眠时长、慢病分布、今日用药执行
+#/services | 生活服务 | 供餐/活动/保洁/满意度、今日活动、保洁进度、探访登记、三餐菜单
+#/analysis | 运营分析 | 收入/成本/利润/入住率、入住率趋势、收入结构、7 日能耗、人员负荷
+#/risk | 风险热力 | 风险空间/事件总数/高风险/今日新增 KPI、时段与类型筛选、SVG 平面热力散点、空间风险排行
+home.html | 独居家庭 2D | SVG 户型、8 个传感器点位、在线/离线/告警联动、厨房燃气告警高亮（新窗口打开）
+#/settings | 系统设置 | API 地址、3D 地址、刷新间隔、自动刷新、连接测试、接口清单
+--- table 18 1x1
+// 环形图：用 dasharray 分段 / const C = 2 * Math.PI * r / let offset = 0 / segments.map(s => { /   const len = C * s.value / 100 /   const el = `<circle r='${r}' stroke-dasharray='${len} ${C - len}' /               stroke-dashoffset='${-offset}' stroke='${s.color}' />` /   offset += len /   return el / })
+--- table 19 1x1
+设备/网关 ──TCP──▶ 后端内存 ──GET /api/*──▶ 3D 端 / 后台 /                      ▲                │ /                      └── POST 状态 ◀──┘
+--- table 20 1x1
+A座网关 ─┐ / B座网关 ─┼─中心网关─▶ TCP 8888 ─▶ 分帧/解析/别名映射 ─▶ 去重 ─▶ 内存 / 手环网关 ─┘                                      │ /                                                  ├─▶ WS 广播 /                                                  └─▶ /api/ingest/status
+--- table 21 6x3
+问题 | 策略 | 效果
+同一告警重复上报 | TCP 侧 10 秒窗口去重（房间+类型+级别）；前端按 ID+时间+来源+房间去重 | 不重复建单、不重复弹窗
+遥测乱序到达 | 以 updatedAt 较新者为准，旧报文丢弃 | 页面读数不回退
+并发读写 | 后端 data_lock 保护写操作，读操作取快照 | 不会读到半更新状态
+前端多标签页 | 各自独立轮询，互不影响 | 同一份后端数据，显示一致
+后端重启 | SQLite 保留事件、设备与任务；内存基线重建，前端保留上次数据直到新数据到达 | 历史可追溯，页面不白屏
+--- table 22 6x2
+项目 | 要求
+操作系统 | Windows 10/11（开发环境），Linux 亦可运行后端
+Python | 3.9 及以上，需安装 flask、flask-sock
+Node.js | 18 及以上（仅 3D 端开发需要）
+浏览器 | Chrome / Edge 最新版，需支持 WebGL 2
+网络 | 三个服务均在本机时无需额外配置；跨机部署需放通 5000/5174/5175/8888
+--- table 23 1x1
+:: 1) 启动后端（REST 5000 + WS + TCP 8888） / cd D:\ylsq\js\backend / python app.py /   / :: 2) 启动 3D 数字孪生（5174） / cd D:\ylsq\js / npm install / npm run dev /   / :: 3) 启动运营后台（5175） / cd D:\ylsq\web / python -m http.server 5175
+--- table 24 6x3
+变量 | 默认值 | 说明
+TCP_INGEST_HOST | 0.0.0.0 | TCP 监听地址
+TCP_INGEST_PORT | 8888 | TCP 监听端口
+TCP_IDLE_TIMEOUT | 180 | 空闲连接超时（秒）
+TCP_ALERT_DEDUP_SECONDS | 10 | 同源告警去重窗口（秒）
+TCP_GATEWAY_HOSTS | 空 | 需要主动拉取的网关地址，逗号分隔
+--- table 25 9x3
+现象 | 可能原因 | 处理方式
+页面显示「连接中断」 | 后端未启动或端口被占用 | 检查 5000 端口监听，查看 server.err.log
+3D 场景黑屏 | WebGL 被禁用或显卡驱动异常 | 换 Chrome/Edge，开启硬件加速
+后台表格全空 | 模块接口字段与前端契约不一致 | 访问 /api/modules/health 检查返回结构
+TCP 数据不进来 | 防火墙拦截或客户端未发 hello | 本机先用脚本直连 8888 验证
+告警重复弹出 | 去重键缺失或后端未去重 | 检查前端去重集合与 TCP_ALERT_DEDUP_SECONDS
+截图/打印字体错位 | 缺少中文字体 | 安装微软雅黑或改用思源黑体
+热力图或时间线为空 | 事件表无数据，或统计窗口与事件日期不匹配 | 访问 /api/events、/api/risk/heatmap 检查；重启后端会重新播种基线事件
+设备离线时间不显示 | devices.last_seen 未写入 | 访问 /api/devices 确认 last_seen；离线设备由 _seed_device_status 播种
+--- table 26 9x2
+问题 | 修正
+后台顶部状态文字在断线时仍显示「实时同步」 | 按 connected 与 store.kpi 双条件切换为「连接中断 / 正在连接」
+房间详情面板设备标签与传感器视图不一致 | 两处统一读取 room.devices，不再各自维护清单
+楼层剖切后屋顶残影 | 屋顶透明度动画结束后设置 visible=false，返回时先置 visible 再淡入
+模块接口缺少 updatedAt | 接口返回前统一补齐，前端显示「数据更新于」
+表格 CO₂ 超标不明显 | 超过 1000ppm 的数值标红，与状态列联动
+事件、任务、设备仅存在于内存 | 新增 SQLite 持久化，启动迁移并同步写入，重启不丢
+图层颜色缺少含义说明 | 每个图层顶部增加颜色图例，热力保留自带图例
+设备离线没有最后上报时间 | devices 表写入 last_seen，悬浮窗显示「最后上报 HH:MM:SS」
+--- table 27 8x3
+能力 | 实现方式 | 主要位置
+统一空间编码 | spaces 表统一楼栋、楼层、房间与公共区域编号，保存父子关系与坐标 | backend/database.py
+业务数据持久化 | SQLite 七张表，启动迁移与增量同步 | backend/data/ylsq.db
+风险热力图 | 按 space_id 聚合事件，返回 x/z 坐标与事件数 | /api/risk/heatmap
+七图层态势 | 常态 / 风险 / 热力 / 设备 / 护理任务 / 能耗 / 人员，逐层配色并附图例 | SceneView.vue
+事件时间线与回放 | event_actions 记录动作，抽屉按步骤回放 | /api/events/<id>/timeline
+护理任务空间化 | care_tasks 按 space_id 着色，按 due_at 判断超时 | /api/tasks
+独居家庭 2D | SVG 户型与 8 个传感器点位，图列表联动 | web/home.html
+--- table 28 8x4
+表名 | 关键字段 | 演示数据量 | 用途
+spaces | space_id、parent_id、space_type、x/z、floor | 312 | 6 楼栋 / 21 楼层 / 278 房间 / 7 公共区域
+devices | device_id、space_id、type、online_status、last_seen | 1,790 | 在线 1,655，离线 135
+residents | resident_id、name、age、care_level、space_id | 344 | 长者档案与床位
+events | event_id、space_id、type、risk_level、status | 10 | 6 待处置 / 4 已闭环
+care_tasks | task_id、event_id、space_id、assignee、due_at、status | 48 | 29 待处理 / 12 处理中 / 7 已完成
+event_actions | action_id、event_id、actor、action_type、result | 15 | 事件处理时间线
+risk_statistics | space_id、period、event_type、event_count | 按需生成 | 风险聚合缓存
+--- table 29 6x4
+后台状态 | 数据库值 | 含义 | 允许动作
+待处置 | pending | 事件已创建，尚未派单 | 派单
+已派单 | dispatched | 已指定责任人，等待到场 | 开始处理
+处理中 | processing | 责任人处理中，可记录动作 | 提交复核
+待复核 | reviewing | 处理完成，等待负责人确认 | 确认闭环 / 退回处理
+已闭环 | closed | 归档，只读 | 查看时间线
+--- table 30 14x3
+方法 | 路径 | 说明
+GET | /api/spaces | 空间列表（按类型、楼栋、父空间过滤）
+GET | /api/devices | 设备列表（按空间、类型、在线状态过滤）
+POST | /api/devices/<did>/status | 更新设备在线状态与 last_seen
+GET | /api/events | 事件列表（按空间、状态、类型过滤，分页）
+POST | /api/events | 创建事件并写入时间线
+POST | /api/events/<eid> | 更新事件状态或属性
+GET | /api/events/<eid>/timeline | 事件处理时间线
+GET | /api/tasks | 护理任务列表（按空间、状态、责任人过滤）
+POST | /api/tasks | 创建护理任务
+POST | /api/tasks/<tid> | 更新任务状态
+GET | /api/risk/heatmap | 风险热力（period=today/7d/30d，type 可选）
+GET | /api/ingest/raw | 最近 TCP 原始报文（联调）
+DELETE | /api/alerts/<aid> | 删除告警
+--- table 31 9x4
+点位 | 位置 | 演示状态 | 说明
+烟感探测器 | 厨房 | 在线 | 烟雾浓度正常，最近上报 12 秒前
+燃气报警器 | 厨房 | 告警 | 燃气浓度偏高，平面图红色高亮
+紧急呼叫按钮 | 卧室 | 在线 | 床头 SOS，一键呼叫
+紧急呼叫按钮 | 客厅 | 在线 | 客厅 SOS 按钮
+紧急呼叫按钮 | 卫生间 | 在线 | 卫生间 SOS 按钮
+毫米波雷达 | 卧室 | 在线 | 睡眠 / 离床监测，最近 5 秒前
+摄像头 | 客厅 | 在线 | 已授权，跌倒识别运行中
+门磁传感器 | 玄关 | 离线 | 最后上报 2 小时前，列表中灰色标记
+--- table 32 16x3
+编号 | 文件 | 内容
+图 3-1 | 3d-01-campus.png | 社区全景与 KPI 条
+图 3-2 | 3d-02-building.png | 楼栋视图与右侧操作入口
+图 3-3 | 3d-03-floor.png | 楼层剖切与房间列表
+图 3-4 | 3d-04-room.png | 房间剖切与住客详情
+图 3-5 | 3d-06-sensor.png | 房间传感器视图
+图 3-6 | 3d-05-roof.png | 屋顶信息弹窗
+图 3-7 | 3d-07-emergency.png | 紧急告警弹窗
+图 5-1 | web-01-dashboard.png | 运营仪表盘
+图 5-2 | web-02-alerts.png | 实时告警工单
+图 5-3 | web-03-rooms.png | 楼栋房间台账
+图 5-4 | web-04-devices.png | 设备状态
+图 5-5 | web-05-health.png | 健康档案
+图 5-6 | web-06-services.png | 生活服务
+图 5-7 | web-07-analysis.png | 运营分析
+图 5-8 | web-08-settings.png | 系统设置
+--- table 33 1x1
+{"type":"hello","source":"A座网关","roomId":"A-101"}
+--- table 34 1x1
+{"type":"telemetry","roomId":"A-101","temp":23.6, /  "humidity":58,"co2":720,"power":1.8}
+--- table 35 1x1
+{"type":"alert","roomId":"A-108","alertType":"跌倒告警", /  "level":"紧急","source":"A座卫生间毫米波雷达", /  "detail":"卫生间检测到老人跌倒，请立即处置"}
+--- table 36 1x1
+{"type":"ping"}
+--- table 37 1x1
+GET    /api/health                 健康检查 / GET    /api/kpi                    核心指标 / GET    /api/campus                 社区信息 / GET    /api/buildings              楼栋列表 / GET    /api/buildings/summary      楼栋汇总 / GET    /api/rooms                  房间列表 / GET    /api/rooms/<rid>            房间详情 / POST   /api/rooms/<rid>/telemetry  写入遥测 / GET    /api/alerts                 告警列表 / POST   /api/alerts                 新建告警 / POST   /api/alerts/<aid>/status    推进状态 / DELETE /api/alerts/<aid>           删除告警 / POST   /api/call                   房间呼叫 / GET    /api/modules/<name>         业务模块 / GET    /api/roofinfos              屋顶信息 / GET    /api/floors                 楼层索引 / GET    /api/ingest/status          TCP 接入状态 / GET    /api/ingest/raw             最近原始报文 / GET    /api/spaces                 空间列表 / GET    /api/devices                设备列表 / POST   /api/devices/<did>/status   更新设备状态 / GET    /api/events                 事件列表 / POST   /api/events                 创建事件 / POST   /api/events/<eid>           更新事件 / GET    /api/events/<eid>/timeline  事件时间线 / GET    /api/tasks                  护理任务列表 / POST   /api/tasks                  创建任务 / POST   /api/tasks/<tid>            更新任务 / GET    /api/risk/heatmap           风险热力 / WS     /ws                         实时推送
+===== C:\Users\Baoz\Downloads\馨福颐养数字孪生系统说明-数据中转与硬件接入.docx exists=True
+[Heading 1] SMART ELDERLY CARE · DATA HUB
+[Heading 1] 馨福颐养社区数字孪生系统
+[Heading 1] 数据中转与硬件接入分系统
+[Heading 1] 说　明　文　档
+[Heading 2] ——— 数据储存 · 硬件连通 · 网络搭建 · 控制平台管理 ———
+[Heading 2] 目　录
+[Normal] 第 1 章　职责范围与建设目标　　1.1 承担范围　1.2 建设目标　1.3 与其他板块的边界　1.4 关键指标
+[Normal] 第 2 章　总体架构与数据链路　　2.1 分层结构　2.2 一次数据的完整路径　2.3 端口与服务　2.4 统一协议
+[Normal] 第 3 章　现场硬件接入　　3.1 前端探测器　3.2 采集模块与接线端子　3.3 边缘网关　3.4 硬件接入验收
+[Normal] 第 4 章　网络搭建与连通　　4.1 网段与地址规划　4.2 虚拟机静态 IP　4.3 边缘网关网络配置　4.4 连通性验收
+[Normal] 第 5 章　数据储存与上行转发　　5.1 储存结构　5.2 统一帧与认证　5.3 转发规则与格式转换　5.4 断网缓存、去重与限速
+[Normal] 第 6 章　控制平台管理　　6.1 网关控制台　6.2 中转站与通道管理　6.3 数据源与传输速度控制　6.4 监控中心联动
+[Normal] 第 7 章　部署、验证与问题记录　　7.1 服务清单　7.2 验证清单　7.3 已解决问题
+[Normal] 附　录　A 截图清单　B 报文示例　C 端口与密钥速查
+[Normal] 说明：本文档所附 5 张图片均为现场硬件实拍或系统实际运行截图，未做拼接与美化；文中 IP、端口、服务名、报文结构均取自当前实际部署环境。文中不出现模拟数据，所有示例报文来自真实链路。
+[Heading 1] 第 1 章　职责范围与建设目标
+[Heading 2] 1.1 承担范围
+[Normal] 本文档只说明本人承担的四项工作：把现场硬件接进来、把网络打通、把数据存下来、把整个中转过程管起来。四项工作对应一条完整链路：现场探测器 → 采集模块 / 边缘网关 → 局域网 → 数据中转枢纽（Ubuntu 虚拟机）→ 统一 TCP 网关入库 → 上行转发至社区数字孪生后端。
+[Normal] 3D 建模、镜头飞行、App 视觉识别与业务台账页面的开发；这些板块由其他成员负责，本分系统只向它们提供「已经整理好的真实数据」和「可调的传输接口」。
+[Heading 2] 1.2 建设目标
+[Heading 2] 1.3 与其他板块的边界
+[Heading 2] 1.4 关键指标
+[Heading 1] 第 2 章　总体架构与数据链路
+[Heading 2] 2.1 分层结构
+[Normal] 系统按「现场层 — 网络层 — 枢纽层 — 上行层」四层组织，各层只做一件事，层与层之间只用 TCP 报文沟通。
+[Heading 2] 2.2 一次数据的完整路径
+[Normal] 现场探测器与采集模块把物理量交给边缘网关，或由传感器控制台 192.168.1.3:8888 以 TCP 每秒播报快照。
+[Normal] 数据中转枢纽作为 TCP Client 只读接入上游，或作为 TCP Server 在 :8888 等待手机 App 等板块连入。
+[Normal] 收到的原始报文包装成 twin-1 统一帧，带密钥首帧认证后送到 :9000 统一网关。
+[Normal] 网关校验密钥、返回 ack、写入 InfluxDB 与本地状态文件，并向所有订阅端广播。
+[Normal] 上行转发服务作为 :9000 的认证订阅端接住广播，按数据源过滤、按后端格式转换、按限速排队。
+[Normal] TCP Client 把报文发到 192.168.1.102:8888；断网时写入磁盘队列，恢复后自动补发。
+[Normal] 全过程在 :8090 控制台可见：实时帧、连接数、来源统计、发送成功 / 失败、队列长度。
+[Heading 2] 2.3 端口与服务
+[Heading 2] 2.4 统一协议
+[Normal] 所有板块使用同一套 twin-1 帧，避免每个硬件各写一套解析：传输为「4 字节大端长度 + UTF-8 JSON」，同时兼容「一行 JSON + 换行」的简易客户端；首帧必须携带 AUTH_KEY，网关剥离密钥后才入库与广播，控制台页面不出现明文密钥。帧类型包括 hello、telemetry、state、event、vision、command、query、result、status、status_result、ack、ping、pong。
+[Heading 1] 第 3 章　现场硬件接入
+[Heading 2] 3.1 前端探测器
+[Normal] 图 3-1　现场烟感 / 温感探测器实拍：两只探测器安装在弱电箱洞洞板上
+[Normal] 图 3-1 为现场实拍的两只点型探测器，安装于带孔安装板上，负责环境温度与烟雾 / 火焰状态的前端感知。探测器本体只输出开关量与模拟量，不直接对网络说话，必须经后级采集模块转换。现场布线采用不同颜色导线区分信号与供电，接线端子在模块侧统一压接，便于逐点排查。这一层的验收重点是「每只探测器都能在采集模块上找到对应通道」。
+[Heading 2] 3.2 采集模块与接线端子
+[Normal] 图 3-2　ADAM-3520 / ADAM-4017+ 采集模块、继电器与端子排实拍
+[Normal] 图 3-2 为采集侧的实拍：蓝色模块为研华 ADAM 系列 I/O 模块（可见 ADAM-3520 与 ADAM-4017+ 标识），上方是透明继电器与接线端子，下方为分组压接的导线。探测器信号先进入端子排，再进入模拟量 / 数字量输入通道；模块把现场信号整理成可上报的数据，交由边缘网关封装成 Socket 报文。硬件连通工作包含三部分：端子压接与线序核对、通道编号与测点编号对齐、模块与网关之间的串口 / 网络参数配置。
+[Heading 2] 3.3 边缘网关
+[Normal] 边缘网关承担「现场信号 → 网络报文」的转换，配置页提供网络、串口、通信、网关、边缘计算与系统设置六组入口，通信方式包含 Socket、MQTT、Cloud 三类。本分系统统一选用 Socket（TCP）通道，与枢纽侧「全部 Socket TCP」的约定一致。网关详情页可直接看到设备型号、固件版本、操作系统、MAC、SN、系统时间、当前运行网络以及以太网的接入状态与地址类型，是排查「硬件在线但数据不到」的第一现场。
+[Normal] 图 3-3　N720 边缘网关「当前状态 / 以太网」配置页实拍
+[Normal] 如图中所示，设备型号 N720，固件版本 V1.0.13.000000.0000，操作系统 OpenHarmonyOS，MAC 与 SN 均已登记；系统时间与上位机保持一致；当前运行网络为 EtherNET，以太网连接状态「已接入」、网络类型 Static IP。左侧菜单中的「串口 / 通信 / 网关」分别对应现场采集、报文上行与协议转换，是本分系统与其他板块对接时唯一需要协调的三处参数。
+[Heading 2] 3.4 硬件接入验收
+[Heading 1] 第 4 章　网络搭建与连通
+[Heading 2] 4.1 网段与地址规划
+[Heading 2] 4.2 虚拟机静态 IP
+[Normal] 虚拟机原先使用 192.168.1.101，与宿主机无线网卡地址冲突，导致控制台时通时断。排查后把 netplan 实际生效的配置文件（01-network-manager-all.yaml）改为静态地址 192.168.1.210，网关 192.168.1.1，并批量替换项目内所有旧 IP 引用、重新生成接入说明与桌面快捷方式。改完后，Windows 侧访问 http://192.168.1.210:8090 返回 HTTP 200，SSH 免密登录稳定。静态地址是整套链路的前提：所有硬件、App 与后端只需要记住一个入口。
+[Heading 2] 4.3 边缘网关网络配置
+[Normal] 边缘网关侧同样采用 Static IP（见图 3-3），避免 DHCP 租约变化后采集链路静默断开。网络搭建的顺序固定为：先固定枢纽地址 → 再固定网关地址与端口 → 最后逐条 telnet / TCP 握手验证。每加一个连接，都在控制台「中转站 / 连接」里建立一条真实监听的 TCP Server 通道，可设置最大连接数、溢出策略与离线缓存，而不是只在配置表里写一行。
+[Heading 2] 4.4 连通性验收
+[Heading 1] 第 5 章　数据储存与上行转发
+[Heading 2] 5.1 储存结构
+[Normal] 写入采用原子写（唯一临时文件 + 替换），避免多个服务同时刷新状态文件时产生竞态；认证密钥在入库与广播前剥离，不落盘。本地库保留每一帧真实数据，去重与过滤只作用于上行链路，不影响留档。
+[Heading 2] 5.2 统一帧与认证
+[Normal] 一个标准上行信封包含 kind、src、ts、msg_id、entity、tags、meta 与 data。src 标识真实来源（如 sensor-hub、ch-socket-b、console-manual），meta.raw 保留通道客户端发来的完整原始 JSON，避免嵌套结构与字符串字段被压平丢失。首帧密钥支持 meta.key、顶层 key 与 data.key 三种写法，兼容不同板块的既有客户端。
+[Heading 2] 5.3 转发规则与格式转换
+[Normal] 后端接收两类报文：格式 A 为应用事件（data.kind / detail / label / screen / ts），格式 B 为设备数据（device01 ~ device06 各自的 node0101 温度、node0102 烟雾、node0103 火焰、node0104 电量，并带源 time）。转发器按数据源过滤后自动转换：通道 B 的事件类报文转成格式 A，设备数值类报文转成格式 B；若客户端本身已按格式 A / B 发送，则原样送达、不做二次包装。
+[Normal] 当前上行数据源设为「只收通道 B」，默认输出格式 auto；192.168.1.3 那条内容不变的固定快照默认跳过，不再每秒刷屏。字段全部取自通道 B 的真实报文，不存在写死模板。控制台「通道 B 真实数据 → 发往后端的报文」左右对照面板可逐条核对转换结果。
+[Heading 2] 5.4 断网缓存、去重与限速
+[Heading 1] 第 6 章　控制平台管理
+[Heading 2] 6.1 网关控制台
+[Normal] 图 6-1　TWP 网关控制台：左侧实时数据流，右侧上行转发配置
+[Normal] 控制台地址为 http://192.168.1.210:8090（虚拟机内也可用 127.0.0.1:8090）。顶部统计卡显示累计帧数、流速、在线设备、订阅端、注册设备、认证拒绝与运行时间；左侧「实时数据流」按时间倒序展示每一条真实帧的来源、类型与完整 JSON，可按类型过滤、暂停、清空；右侧是上行转发配置。控制台只是界面壳，所有查询、下发、限速、启停动作都经本地 TCP 管理面转到 :9000 网关执行，不旁路写数据库。
+[Heading 2] 6.2 中转站与通道管理
+[Normal] 「中转站 / 连接」页提供添加连接界面：填写名称、端口、最大连接数、溢出策略、离线缓存后即真实执行 bind / listen / accept，页面能看到在线 peer、累计帧数、字节数、拒绝计数与最近一帧内容，也能主动断开某个客户端。SocketA 为统一网关主通道，参数由 twin-tcp 管理，界面上置灰只读；可增删的是 SocketB 等自定义通道。命令下发支持去重，避免同一条指令被重复执行。
+[Heading 2] 6.3 数据源与传输速度控制
+[Normal] 转发页可配置目标地址、发送速率、连接模式、队列上限、缓存开关、输出格式、是否附带原始报文、跳过哪些心跳 / 握手类型、告警冷却与去重。实测中「只收通道 B 真实数据」后，传感器固定快照被持续跳过，通道 B 的真实 heartbeat / app.action / link.event 逐条转成格式 A 送达后端；后端告警接口未被心跳误触发。手动发送也改为使用通道 B 最新一条真实数据，不再有写死的示例内容。
+[Heading 2] 6.4 监控中心联动
+[Normal] 图 6-2　智慧养老社区监控中心：房间实时数据、趋势分析与排风扇控制
+[Normal] 图 6-2 为上位监控中心界面：左侧「101 房间实时数据」显示环境温度与老人心率，中部「数据趋势分析」给出温度变化与心率波动状态，右侧「实时报警」持续监控，下方提供开启 / 关闭排风扇的下发按钮。本分系统负责保证这些卡片拿到的是来自真实链路的数据，并让「下发按钮 → 网关 command 帧 → 现场设备」这条反向链路可达；页面本身的视觉与交互由其他板块负责。
+[Heading 1] 第 7 章　部署、验证与问题记录
+[Heading 1] 第 7 章　部署、验证与问题记录
+[Heading 2] 7.1 服务清单
+[Normal] 部署脚本按步骤生成 access.json、forwarder.json、桌面入口与默认配置，并启用五个服务；控制台 HTML 修改后刷新即生效，Python 服务改动需 restart 才会加载新代码。
+[Heading 2] 7.2 验证清单
+[Heading 2] 7.3 已解决问题
+[Heading 1] 附　录
+[Heading 2] 附录 A　截图清单
+[Heading 2] 附录 B　报文示例
+[Normal] 格式 A（通道 B 真实事件转换后的上行报文，字段取自真实帧）：
+[Heading 2] 7.1 服务清单
+[Normal] 部署脚本按步骤生成 access.json、forwarder.json、桌面入口与默认配置，并启用五个服务；控制台 HTML 修改后刷新即生效，Python 服务改动需 restart 才会加载新代码。
+[Heading 2] 7.2 验证清单
+[Heading 2] 7.3 已解决问题
+[Heading 1] 附　录
+[Heading 2] 附录 A　截图清单
+[Heading 2] 附录 B　报文示例
+[Normal] 格式 A（通道 B 真实事件转换后的上行报文，字段取自真实帧）：
+[Normal] 格式 B（上游传感器真实快照结构）：
+[Heading 2] 附录 C　端口与密钥速查
+--- table 0 6x2
+项目 | 内容
+文档版本 | v1.0.0
+适用系统 | 数据中转枢纽 192.168.1.210 · 控制台 8090 · TCP 统一网关 9000 · 通道 8888 · 上行后端 192.168.1.102:8888
+覆盖内容 | 现场硬件接入 · 局域网组网 · 数据接收与储存 · 格式转换与上行转发 · 控制平台管理
+本人负责范围 | ① 数据储存　② 连通硬件　③ 网络搭建　④ 控制平台管理
+协议约定 | 全部 Socket TCP Server / TCP Client 长连接，统一 twin-1 帧格式，不采集、不生成、不模拟任何业务数据
+--- table 1 5x3
+目标 | 具体含义 | 落地做法
+接得进 | 不同板块的硬件、App、传感器都能以同一种方式接入 | 全部使用 Socket TCP Server 通道，统一认证与帧格式，端口 + 密钥即可对接
+存得下 | 收到的每一帧都不丢、可追溯 | InfluxDB 时序库 + 本地 JSONL / JSON 状态文件双写，断网时队列落盘
+发得出 | 按后端要求的格式把真实数据送到 192.168.1.102:8888 | TCP Client 上行，格式 A / 格式 B 自动转换，只推变化、可限速
+管得住 | 连接、通道、速度、数据源都能在页面上直接控制 | 浏览器控制台 :8090，所有动作都经 :9000 网关下发，不设旁路
+--- table 2 6x3
+板块 | 归属 | 与本分系统的接口
+3D 数字孪生前端（5174） | 其他成员 | 消费后端数据，本分系统不直接向前端推流
+业务后端 / 告警 API（192.168.1.102:8888 / :5000） | 其他成员 | 本分系统作为 TCP Client 上行；告警由后端按报文关键词生成
+现场传感器控制台（192.168.1.3:8888） | 硬件侧 | 本分系统作为只读 TCP Client 采集，不改写上游
+数据中转枢纽（192.168.1.210） | 本人 | 统一网关、通道、储存、转发、控制台五个服务
+手机 App / 其他业务板块 | 其他成员 | 以 TCP 客户端连入 :9000 或 :8888，带密钥认证后收发
+--- table 3 8x3
+指标 | 当前值 | 口径
+枢纽主机 | 192.168.1.210 | Ubuntu 虚拟机，静态 IP
+TCP 服务端口 | 9000 / 8888 / 9100 / 9200 | 统一网关 / 通道 B / 通道管理面 / 转发管理面
+控制台端口 | 8090 | HTTP 界面壳，数据动作全部走 TCP
+常驻服务数 | 5 | twin-tcp、twin-console、twin-sensor-bridge、twin-channels、twin-forwarder
+认证方式 | 首帧 meta.key | AUTH_KEY，兼容顶层 key 与 data.key，入库前剥离
+上行目标 | 192.168.1.102:8888 | 每条独立 TCP 连接可选，长连接亦支持
+断网保护 | 队列持盘 | 运行时持续持久化，重启后补发
+--- table 4 5x3
+层级 | 组成 | 关键实现
+现场层 | 烟感 / 温感探测器、ADAM 采集模块、N720 边缘网关 | 探测器信号经端子排进入采集模块，由边缘网关以 Socket 方式上报
+网络层 | 局域网 192.168.1.0/24、静态 IP、交换机与网关 192.168.1.1 | 固定地址避免 DHCP 漂移，网关侧只开放必要端口
+枢纽层 | Ubuntu 虚拟机上的五个 systemd 服务 | 接收 → 认证 → 入库 → 广播 → 储存 → 转发，全部在 VM 内完成
+上行层 | 社区数字孪生后端 192.168.1.102:8888 | 按格式 A / 格式 B 推送，告警由后端 :5000/api/alerts 统一维护
+--- table 5 8x4
+服务 | 端口 | 角色 | 访问地址
+twin-tcp | 9000 | 统一网关 TCP Server，认证 / 入库 / 广播 / 查询 / 下发 | tcp://192.168.1.210:9000
+twin-console | 8090 | 浏览器控制台，界面壳 | http://192.168.1.210:8090
+twin-channels | 8888 | 通道 B TCP Server，多客户端接入 | tcp://192.168.1.210:8888
+twin-channels 管理面 | 9100 | 通道增删改、统计、断开 | 127.0.0.1:9100
+twin-forwarder 管理面 | 9200 | 限速、启停、数据源、手动发送 | 127.0.0.1:9200
+twin-sensor-bridge | 出站 | 只读采集上游传感器 | tcp://192.168.1.3:8888
+twin-forwarder | 出站 | 上行 TCP Client | tcp://192.168.1.102:8888
+--- table 6 6x3
+检查项 | 判定方式 | 通过标准
+探测器供电与信号 | 万用表 / 采集模块通道指示灯 | 通道有稳定读数，无虚接
+端子与线序 | 逐点核线 | 通道号与测点编号一一对应
+模块到网关 | 网关串口 / Socket 状态 | 能看到持续上报帧
+网关到枢纽 | 控制台实时数据流 | 出现对应来源的真实 telemetry 帧
+报文内容 | 控制台展开原始 JSON | 字段完整、无乱码、时间戳有效
+--- table 7 7x3
+设备 | 地址 | 作用
+网关 / 路由 | 192.168.1.1 | 局域网出口
+Windows 宿主机 | 192.168.1.99 | 远程登录虚拟机、浏览器访问控制台
+Ubuntu 虚拟机（枢纽） | 192.168.1.210 | 五个服务全部运行于此
+传感器采集控制台 | 192.168.1.3:8888 | 上游 TCP 数据源
+社区数字孪生后端 | 192.168.1.102:8888 | 上行目标，另有 :5000 告警 API
+边缘网关 / 手机 App | 同网段动态或静态 | 作为 TCP 客户端连入枢纽
+--- table 8 6x3
+链路 | 验证方法 | 结果
+Windows → VM 控制台 | 浏览器打开 192.168.1.210:8090 | HTTP 200
+Windows → VM 网关 | TCP 客户端连 192.168.1.210:9000 | 认证通过、收到 welcome / ack
+真实客户端 → 通道 B | 手机 App 连 :8888 | 页面显示真实 peer、字节数与帧数
+通道并发上限 | 超过 max_conn 后再连 | 第 5 个连接被拒绝并计数
+VM → 后端 | 转发器建连 192.168.1.102:8888 | 后端窗口打印新连接与完整 JSON
+--- table 9 7x3
+存储 | 内容 | 用途
+InfluxDB（iot_org / iot_bucket） | 时序 measurement：sensor_telemetry、channel_socket_b 等 | 长周期趋势查询与历史回放
+runtime/events.jsonl | 每一条真实帧的原始信封（逐行追加） | 追溯、排错、与后端对账
+runtime/state.json / status.json | 最新状态与设备状态快照 | 控制台刷新即时回显
+runtime/registry.json | 已注册实体与订阅关系 | 连接管理
+channels.json / forwarder.json | 通道参数与转发参数 | 配置持久化，重启不丢
+forwarder_queue.jsonl | 待发送队列 | 断网缓存、重启补发
+--- table 10 7x3
+能力 | 参数 | 效果
+数据源闸门 | source_mode = channel_b / all | 决定哪些真实来源可以上行
+重复快照抑制 | dedupe | 数值签名不变时不再重复推送
+保活心跳 | heartbeat_sec | 长时间无变化仍按周期发一条证明链路存活
+传输限速 | rate（条/秒） | 控制台可实时改，实测 1 条/秒、3 条/秒均生效
+断网缓存 | offline_cache + 队列持盘 | 后端下线期间持续落盘，恢复后自动补发
+溢出策略 | KEEP / DROP | 队列满时保留或丢弃，可在控制台切换
+--- table 11 6x3
+服务 | 职责 | 启动方式
+twin-tcp | 统一网关：认证、ACK、入库、广播、订阅、查询、下发 | systemd
+twin-console | 浏览器控制台与本地管理面代理 | systemd
+twin-sensor-bridge | 只读采集 192.168.1.3:8888，转成 telemetry 帧 | systemd
+twin-channels | 多 TCP Server 通道、连接统计、离线缓存 | systemd
+twin-forwarder | 订阅 :9000，格式转换、限速、上行 :8888 | systemd
+--- table 12 9x2
+项目 | 实际结果
+五个服务状态 | 全部 active
+真实客户端接入 | 页面显示真实 peer / 字节 / 帧，可下发指令
+并发上限 | max_conn 生效，超额连接被拒绝并计数
+上行格式 B | 6 设备 × 4 测点完整送达后端
+传输限速 | 1 条/秒、3 条/秒实测生效
+断网补发 | 队列持盘，重启恢复后补发 7 条
+数据源切换 | 通道 B 报文逐条送达，固定快照持续跳过
+后端告警 | 心跳不误触发，告警接口未被污染
+--- table 13 7x2
+问题 | 处理
+IP 与宿主机冲突 | 改为静态 192.168.1.210，批量更新项目内旧地址
+桌面图标点击无响应 | 设置默认浏览器、修 HEAD 501、启动脚本轮询等待 HTTP 200 后再打开
+SocketA 只读却可保存报错 | 默认选中 SocketB，主通道表单与按钮置灰
+后端一直收到重复的 462 字节快照 | 判定为上游固定快照循环播报，改「只收通道 B 真实数据」+ 去重 / 心跳
+转发内容不是通道 B 数据 | 通道原始报文保真进 meta.raw，转发器改数据源与格式转换
+长连接下格式 A 不触发告警 | 默认改每条独立 TCP 连接，长连接可选
+--- table 14 6x3
+编号 | 内容 | 来源
+图 3-1 | 烟感 / 温感探测器实拍 | 现场弱电箱
+图 3-2 | ADAM 采集模块、继电器与端子排实拍 | 现场采集侧
+图 3-3 | N720 边缘网关当前状态 / 以太网配置页 | 网关 Web 配置界面
+图 6-1 | TWP 网关控制台实时数据流与上行转发配置 | 192.168.1.210:8090
+图 6-2 | 智慧养老社区监控中心 | 上位监控前端
+--- table 15 6x3
+服务 | 职责 | 启动方式
+twin-tcp | 统一网关：认证、ACK、入库、广播、订阅、查询、下发 | systemd
+twin-console | 浏览器控制台与本地管理面代理 | systemd
+twin-sensor-bridge | 只读采集 192.168.1.3:8888，转成 telemetry 帧 | systemd
+twin-channels | 多 TCP Server 通道、连接统计、离线缓存 | systemd
+twin-forwarder | 订阅 :9000，格式转换、限速、上行 :8888 | systemd
+--- table 16 9x2
+项目 | 实际结果
+五个服务状态 | 全部 active
+真实客户端接入 | 页面显示真实 peer / 字节 / 帧，可下发指令
+并发上限 | max_conn 生效，超额连接被拒绝并计数
+上行格式 B | 6 设备 × 4 测点完整送达后端
+传输限速 | 1 条/秒、3 条/秒实测生效
+断网补发 | 队列持盘，重启恢复后补发 7 条
+数据源切换 | 通道 B 报文逐条送达，固定快照持续跳过
+后端告警 | 心跳不误触发，告警接口未被污染
+--- table 17 7x2
+问题 | 处理
+IP 与宿主机冲突 | 改为静态 192.168.1.210，批量更新项目内旧地址
+桌面图标点击无响应 | 设置默认浏览器、修 HEAD 501、启动脚本轮询等待 HTTP 200 后再打开
+SocketA 只读却可保存报错 | 默认选中 SocketB，主通道表单与按钮置灰
+后端一直收到重复的 462 字节快照 | 判定为上游固定快照循环播报，改「只收通道 B 真实数据」+ 去重 / 心跳
+转发内容不是通道 B 数据 | 通道原始报文保真进 meta.raw，转发器改数据源与格式转换
+长连接下格式 A 不触发告警 | 默认改每条独立 TCP 连接，长连接可选
+--- table 18 6x3
+编号 | 内容 | 来源
+图 3-1 | 烟感 / 温感探测器实拍 | 现场弱电箱
+图 3-2 | ADAM 采集模块、继电器与端子排实拍 | 现场采集侧
+图 3-3 | N720 边缘网关当前状态 / 以太网配置页 | 网关 Web 配置界面
+图 6-1 | TWP 网关控制台实时数据流与上行转发配置 | 192.168.1.210:8090
+图 6-2 | 智慧养老社区监控中心 | 上位监控前端
+--- table 19 8x3
+用途 | 地址 | 备注
+统一网关 | tcp://192.168.1.210:9000 | 首帧带 AUTH_KEY
+通道 B | tcp://192.168.1.210:8888 | 手机 App / 其他板块接入
+控制台 | http://192.168.1.210:8090 | Windows 侧用此地址，勿用 127.0.0.1
+上游传感器 | tcp://192.168.1.3:8888 | 只读采集
+上行后端 | tcp://192.168.1.102:8888 | 格式 A / 格式 B
+告警查询 | http://192.168.1.102:5000/api/alerts | 后端维护
+接入密钥 | 见控制台「查看密钥」或 access.json | 本文档按最小披露原则不列明文，掩码 5hXGrhf…Ek8

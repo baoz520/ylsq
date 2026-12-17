@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST-100 精密建模验收台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<div id="lab-root">
+  <header id="topbar">
+    <div id="brand"><strong>ST-100</strong> 床头智能终端 · 精密建模验收台</div>
+    <div id="gate-badge" class="chip" data-state="default"><span class="dot"></span><span id="gate-text">门禁检测中</span></div>
+    <nav id="view-switch">
+      <button class="vbtn active" data-view="iso">轴测</button>
+      <button class="vbtn" data-view="front">正视</button>
+      <button class="vbtn" data-view="back">后视</button>
+      <button class="vbtn" data-view="left">左视</button>
+      <button class="vbtn" data-view="top">俯视</button>
+    </nav>
+  </header>
+  <main id="workspace">
+    <aside id="sidebar">
+      <section class="card" id="contract-card">
+        <h3>几何契约 <span class="tag">A1</span></h3>
+        <div id="contract-rows" class="rows"></div>
+      </section>
+      <section class="card" id="gate-card">
+        <h3>精度门禁 <span class="tag">A4</span></h3>
+        <div id="gate-table" class="rows"></div>
+      </section>
+      <section class="card" id="metrics-card">
+        <h3>运行时指标 <span class="tag">C2</span></h3>
+        <div id="metric-tiles" class="tiles"></div>
+      </section>
+      <section class="card" id="interaction-card">
+        <h3>交互状态覆盖 <span class="tag">B4</span></h3>
+        <div class="states">
+          <button class="chip" data-state="default">default</button>
+          <button class="chip" data-state="hover">hover</button>
+          <button class="chip" data-state="active">active</button>
+          <button class="chip is-loading" data-state="loading">loading</button>
+          <button class="chip" data-state="empty">empty</button>
+          <button class="chip" data-state="error">error</button>
+        </div>
+      </section>
+    </aside>
+    <section id="viewport">
+      <canvas id="canvas-3d"></canvas>
+      <div id="viewport-caption">拖动旋转 · 滚轮缩放 · 四视图由 A3 契约驱动</div>
+    </section>
+  </main>
+  <footer id="statusbar">
+    <span id="fps">FPS: --</span>
+    <span id="faces">Faces: --</span>
+    <span id="baseline-tag" class="warn">基准：AI 自建 · 门禁：自一致性校验</span>
+  </footer>
+</div>
+<script type="module">
+  const read = async (p) => (await fetch(p)).json()
+  window.__CONTRACT__ = await read('./contract/geometry-contract.json')
+  const a3 = await read('./reports/A3-geometry-report.json')
+  window.__A3__ = a3.a3
+  window.__GATE__ = a3.a4
+  window.__FACES__ = a3.a3.faces
+  window.__VOLUME__ = a3.a3.volume_mm3
+  await import('./app.js')
+</script>
+</body>
+</html>

@@ -1,0 +1,763 @@
+{
+  "stage": "A0",
+  "baseline_disclosure": "[AI自建清单] 资产分类与界面单元由项目真实文件/场景实例化枚举；Chamfer/HD95 为 AI 自建解析基准的自一致性校验，非用户提供的参照模型。",
+  "assets": [
+    {
+      "id": "SITE-GROUND",
+      "name": "场地基底",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 2,
+      "triangles": 4,
+      "vramMB": 0.0003,
+      "geometryBytes": 280,
+      "loadMs": 0.04,
+      "bboxSize_m": [
+        320,
+        0.06,
+        300
+      ],
+      "volume_m3": 5760,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 4,
+      "sampledFaces": 4,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-ROAD",
+      "name": "环路",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 4,
+      "triangles": 8,
+      "vramMB": 0.0005,
+      "geometryBytes": 560,
+      "loadMs": 0.08,
+      "bboxSize_m": [
+        203,
+        0,
+        175
+      ],
+      "volume_m3": 0,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 8,
+      "sampledFaces": 8,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-WALK",
+      "name": "步道与连廊铺装",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 5,
+      "triangles": 10,
+      "vramMB": 0.0007,
+      "geometryBytes": 700,
+      "loadMs": 0.1,
+      "bboxSize_m": [
+        150,
+        0.01,
+        124
+      ],
+      "volume_m3": 186,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 10,
+      "sampledFaces": 10,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-PERGOLA",
+      "name": "风雨连廊",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 114,
+      "triangles": 2736,
+      "vramMB": 0.1595,
+      "geometryBytes": 167200,
+      "loadMs": 3.2,
+      "bboxSize_m": [
+        5.6,
+        3.29,
+        122.4
+      ],
+      "volume_m3": 2255.1,
+      "chamfer": 0.000199,
+      "hd95": 0.00076,
+      "normalConsistency": 0.9886,
+      "normalSamples": 2736,
+      "sampledFaces": 48,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-FACILITY",
+      "name": "场地设施组",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 35,
+      "triangles": 14396,
+      "vramMB": 0.4387,
+      "geometryBytes": 459976,
+      "loadMs": 7,
+      "bboxSize_m": [
+        166.28,
+        5.34,
+        122.6
+      ],
+      "volume_m3": 108755.66,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 0.9384,
+      "normalSamples": 6348,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-GARDEN",
+      "name": "中央花园与水景",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 1,
+      "triangles": 112,
+      "vramMB": 0.0041,
+      "geometryBytes": 4320,
+      "loadMs": 0.04,
+      "bboxSize_m": [
+        32.4,
+        0,
+        32.4
+      ],
+      "volume_m3": 0,
+      "chamfer": 0.017837,
+      "hd95": 0.032204,
+      "normalConsistency": 1,
+      "normalSamples": 56,
+      "sampledFaces": 112,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-OTHER",
+      "name": "其他场地构件",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 80,
+      "triangles": 5896,
+      "vramMB": 0.2042,
+      "geometryBytes": 214128,
+      "loadMs": 2.8,
+      "bboxSize_m": [
+        176.64,
+        4.67,
+        122.95
+      ],
+      "volume_m3": 101426.12,
+      "chamfer": 0.008014,
+      "hd95": 0.018962,
+      "normalConsistency": 0.9483,
+      "normalSamples": 3438,
+      "sampledFaces": 40,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-GREEN",
+      "name": "绿化与花境",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 14,
+      "triangles": 848,
+      "vramMB": 0.0764,
+      "geometryBytes": 80160,
+      "loadMs": 0.71,
+      "bboxSize_m": [
+        140,
+        1.13,
+        47.55
+      ],
+      "volume_m3": 7488.84,
+      "chamfer": 0.000224,
+      "hd95": 0.000303,
+      "normalConsistency": 0.9496,
+      "normalSamples": 448,
+      "sampledFaces": 80,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-GATE",
+      "name": "围墙大门与门卫",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 13,
+      "triangles": 156,
+      "vramMB": 0.0104,
+      "geometryBytes": 10920,
+      "loadMs": 0.32,
+      "bboxSize_m": [
+        203,
+        4.65,
+        174.5
+      ],
+      "volume_m3": 164719.28,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 156,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-TREE",
+      "name": "乔木",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 225,
+      "triangles": 15600,
+      "vramMB": 1.2932,
+      "geometryBytes": 1356000,
+      "loadMs": 11.86,
+      "bboxSize_m": [
+        195.14,
+        6.51,
+        184.1
+      ],
+      "volume_m3": 234046.8,
+      "chamfer": 0.000199,
+      "hd95": 0.00068,
+      "normalConsistency": 0.9583,
+      "normalSamples": 9600,
+      "sampledFaces": 48,
+      "analyticExempt": 0
+    },
+    {
+      "id": "SITE-PEOPLE",
+      "name": "社区人物",
+      "category": "SITE",
+      "careCategory": null,
+      "source": "communityScene.js:createCommunity",
+      "componentCount": 5,
+      "triangles": 3900,
+      "vramMB": 0.0994,
+      "geometryBytes": 104200,
+      "loadMs": 1.2,
+      "bboxSize_m": [
+        84.55,
+        1.83,
+        92.38
+      ],
+      "volume_m3": 14293.7,
+      "chamfer": 0.002919,
+      "hd95": 0.003382,
+      "normalConsistency": 0.914,
+      "normalSamples": 1385,
+      "sampledFaces": 208,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-A",
+      "name": "自理颐养公寓 A 座",
+      "category": "BLDG-self",
+      "careCategory": "self",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 11994,
+      "vramMB": 0.8959,
+      "geometryBytes": 939432,
+      "loadMs": 19.67,
+      "bboxSize_m": [
+        65.2,
+        24.15,
+        25.7
+      ],
+      "volume_m3": 40466.36,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 0.9892,
+      "normalSamples": 10074,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-B",
+      "name": "自理颐养公寓 B 座",
+      "category": "BLDG-self",
+      "careCategory": "self",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 11994,
+      "vramMB": 0.8959,
+      "geometryBytes": 939432,
+      "loadMs": 19.67,
+      "bboxSize_m": [
+        65.2,
+        24.15,
+        25.7
+      ],
+      "volume_m3": 40466.36,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 0.9892,
+      "normalSamples": 10074,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-C",
+      "name": "医疗护理中心",
+      "category": "BLDG-dependent",
+      "careCategory": "dependent",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 1278,
+      "vramMB": 0.0853,
+      "geometryBytes": 89472,
+      "loadMs": 2.63,
+      "bboxSize_m": [
+        37.2,
+        13.15,
+        25.7
+      ],
+      "volume_m3": 12571.73,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 1278,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-D",
+      "name": "综合服务中心",
+      "category": "BLDG-public",
+      "careCategory": "public",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 1194,
+      "vramMB": 0.0797,
+      "geometryBytes": 83592,
+      "loadMs": 2.46,
+      "bboxSize_m": [
+        59.2,
+        9.75,
+        29.7
+      ],
+      "volume_m3": 17142.48,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 1194,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-E",
+      "name": "康复活动中心",
+      "category": "BLDG-public",
+      "careCategory": "public",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 1032,
+      "vramMB": 0.0808,
+      "geometryBytes": 84720,
+      "loadMs": 1.5,
+      "bboxSize_m": [
+        33.2,
+        4.61,
+        25.7
+      ],
+      "volume_m3": 3933.26,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 0.9829,
+      "normalSamples": 792,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-F",
+      "name": "认知症照护单元",
+      "category": "BLDG-dependent",
+      "careCategory": "dependent",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 1206,
+      "vramMB": 0.0805,
+      "geometryBytes": 84432,
+      "loadMs": 2.48,
+      "bboxSize_m": [
+        33.2,
+        13.15,
+        23.7
+      ],
+      "volume_m3": 10346.78,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 1206,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "BLDG-G",
+      "name": "全护理中心",
+      "category": "BLDG-dependent",
+      "careCategory": "dependent",
+      "source": "communityScene.js:buildBuilding",
+      "componentCount": 1,
+      "triangles": 1206,
+      "vramMB": 0.0805,
+      "geometryBytes": 84432,
+      "loadMs": 2.48,
+      "bboxSize_m": [
+        33.2,
+        13.15,
+        23.7
+      ],
+      "volume_m3": 10346.78,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 1206,
+      "sampledFaces": 24,
+      "analyticExempt": 0
+    },
+    {
+      "id": "DEV-ST100",
+      "name": "ST-100 智能床头终端",
+      "category": "DEVICE",
+      "careCategory": null,
+      "source": "src/parametric-model.js:buildParametricModel",
+      "componentCount": 1,
+      "triangles": 3628,
+      "vramMB": 0.331,
+      "geometryBytes": 347040,
+      "loadMs": 2.02,
+      "bboxSize_m": [
+        160,
+        100,
+        32
+      ],
+      "volume_m3": 512000,
+      "chamfer": 0,
+      "hd95": 0,
+      "normalConsistency": 1,
+      "normalSamples": 178,
+      "sampledFaces": 24,
+      "analyticExempt": 211
+    }
+  ],
+  "uiUnits": [
+    {
+      "id": "3D前端::App.vue",
+      "app": "3D前端",
+      "name": "App.vue",
+      "src": "js/src/App.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::SceneView.vue",
+      "app": "3D前端",
+      "name": "SceneView.vue",
+      "src": "js/src/components/SceneView.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::SpaceTree.vue",
+      "app": "3D前端",
+      "name": "SpaceTree.vue",
+      "src": "js/src/components/SpaceTree.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::DetailPanel.vue",
+      "app": "3D前端",
+      "name": "DetailPanel.vue",
+      "src": "js/src/components/DetailPanel.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::AnalysisPanel.vue",
+      "app": "3D前端",
+      "name": "AnalysisPanel.vue",
+      "src": "js/src/components/AnalysisPanel.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::HealthPanel.vue",
+      "app": "3D前端",
+      "name": "HealthPanel.vue",
+      "src": "js/src/components/HealthPanel.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::SafetyPanel.vue",
+      "app": "3D前端",
+      "name": "SafetyPanel.vue",
+      "src": "js/src/components/SafetyPanel.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::ServicePanel.vue",
+      "app": "3D前端",
+      "name": "ServicePanel.vue",
+      "src": "js/src/components/ServicePanel.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::RoomSensorView.vue",
+      "app": "3D前端",
+      "name": "RoomSensorView.vue",
+      "src": "js/src/components/RoomSensorView.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::BarTrend.vue",
+      "app": "3D前端",
+      "name": "BarTrend.vue",
+      "src": "js/src/components/charts/BarTrend.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "3D前端::LineTrend.vue",
+      "app": "3D前端",
+      "name": "LineTrend.vue",
+      "src": "js/src/components/charts/LineTrend.vue",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::dashboard",
+      "app": "运营后台",
+      "name": "dashboard",
+      "src": "web/index.html#/dashboard",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::alerts",
+      "app": "运营后台",
+      "name": "alerts",
+      "src": "web/index.html#/alerts",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::risk",
+      "app": "运营后台",
+      "name": "risk",
+      "src": "web/index.html#/risk",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::rooms",
+      "app": "运营后台",
+      "name": "rooms",
+      "src": "web/index.html#/rooms",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::devices",
+      "app": "运营后台",
+      "name": "devices",
+      "src": "web/index.html#/devices",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::health",
+      "app": "运营后台",
+      "name": "health",
+      "src": "web/index.html#/health",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::analysis",
+      "app": "运营后台",
+      "name": "analysis",
+      "src": "web/index.html#/analysis",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::services",
+      "app": "运营后台",
+      "name": "services",
+      "src": "web/index.html#/services",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "运营后台::settings",
+      "app": "运营后台",
+      "name": "settings",
+      "src": "web/index.html#/settings",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "独立页::home.html",
+      "app": "独立页",
+      "name": "home.html",
+      "src": "web/home.html",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    },
+    {
+      "id": "验收台::precision-lab",
+      "app": "验收台",
+      "name": "precision-lab",
+      "src": "js/precision-lab/index.html",
+      "states": [
+        "hover",
+        "active",
+        "loading",
+        "empty",
+        "error"
+      ]
+    }
+  ],
+  "globals": {
+    "totalModels": 19,
+    "totalUIUnits": 22,
+    "totalStates": 110,
+    "totalTriangles": 77198,
+    "totalVRAM_MB": 4.817,
+    "totalLoadMs": 80.26,
+    "worstChamfer": 0.017837,
+    "worstHD95": 0.032204,
+    "minNormalConsistency": 0.914,
+    "baselineDisclosure": "[AI自建清单] 资产分类与界面单元由项目真实文件/场景实例化枚举；Chamfer/HD95 为 AI 自建解析基准的自一致性校验，非用户提供的参照模型。"
+  },
+  "generatedAt": "2026-12-11T07:26:31.716Z"
+}

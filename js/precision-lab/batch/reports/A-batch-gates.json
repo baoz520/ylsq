@@ -1,0 +1,813 @@
+{
+  "stage": "A1-A6",
+  "baseline_disclosure": "[默认值] 公差/壁厚/预算；[推导值] 几何类别分级；[AI自建基准] 自一致性解析基准。统一模板按资产类别分组套用，避免逐模型重写。",
+  "template": "UNIFIED-GEO-CONTRACT-v1",
+  "perModel": [
+    {
+      "assetId": "SITE-GROUND",
+      "name": "场地基底",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 4,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0003,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.04,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-ROAD",
+      "name": "环路",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 8,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0005,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.08,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-WALK",
+      "name": "步道与连廊铺装",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 10,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0007,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.1,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-PERGOLA",
+      "name": "风雨连廊",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0.000199,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.00076,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9886,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 2736,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.1595,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 3.2,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-FACILITY",
+      "name": "场地设施组",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9384,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 14396,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.4387,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 7,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-GARDEN",
+      "name": "中央花园与水景",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0.017837,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.032204,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 112,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0041,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.04,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-OTHER",
+      "name": "其他场地构件",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0.008014,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.018962,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9483,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 5896,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.2042,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.8,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-GREEN",
+      "name": "绿化与花境",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0.000224,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.000303,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9496,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 848,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0764,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.71,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-GATE",
+      "name": "围墙大门与门卫",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 156,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0104,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 0.32,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-TREE",
+      "name": "乔木",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0.000199,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.00068,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9583,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 15600,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 1.2932,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 11.86,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "SITE-PEOPLE",
+      "name": "社区人物",
+      "categoryClass": "SITE-曲面近似放宽",
+      "checks": {
+        "chamfer": {
+          "val": 0.002919,
+          "max": 0.02,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0.003382,
+          "max": 0.04,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.914,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 3900,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0994,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 1.2,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-A",
+      "name": "自理颐养公寓 A 座",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9892,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 11994,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.8959,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 19.67,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-B",
+      "name": "自理颐养公寓 B 座",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9892,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 11994,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.8959,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 19.67,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-C",
+      "name": "医疗护理中心",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 1278,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0853,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.63,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-D",
+      "name": "综合服务中心",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 1194,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0797,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.46,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-E",
+      "name": "康复活动中心",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 0.9829,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 1032,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0808,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 1.5,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-F",
+      "name": "认知症照护单元",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 1206,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0805,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.48,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "BLDG-G",
+      "name": "全护理中心",
+      "categoryClass": "SITE-硬质严门禁",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 1206,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.0805,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.48,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    },
+    {
+      "assetId": "DEV-ST100",
+      "name": "ST-100 智能床头终端",
+      "categoryClass": "DEVICE",
+      "checks": {
+        "chamfer": {
+          "val": 0,
+          "max": 0.005,
+          "pass": true
+        },
+        "hd95": {
+          "val": 0,
+          "max": 0.01,
+          "pass": true
+        },
+        "normal": {
+          "val": 1,
+          "min": 0.85,
+          "pass": true
+        },
+        "triangles": {
+          "val": 3628,
+          "max": 150000,
+          "pass": true
+        },
+        "vram": {
+          "val": 0.331,
+          "max": 256,
+          "pass": true
+        },
+        "load": {
+          "val": 2.02,
+          "max": 3000,
+          "pass": true
+        }
+      },
+      "pass": true,
+      "failed": []
+    }
+  ],
+  "perModelSummary": {
+    "total": 19,
+    "pass": 19,
+    "fail": 0
+  },
+  "a6": {
+    "normalFlipCheck": {
+      "totalMeshes": 798,
+      "flipped": 0,
+      "pass": true
+    },
+    "redundantFaceCleanup": {
+      "removable": 0,
+      "pass": true
+    },
+    "simplifyToBudget": {
+      "inputTriangles": 77198,
+      "target": 150000,
+      "action": "无需简化（总量低于预算）",
+      "pass": true
+    },
+    "uvAndTextureBake": {
+      "uvCoverage": 1,
+      "textures": 0,
+      "note": "纯程序化材质，无纹理贴图依赖",
+      "pass": true
+    },
+    "deployableAssets": 19
+  },
+  "globalChecks": {
+    "totalTriangles": {
+      "val": 77198,
+      "max": 150000,
+      "pass": true
+    },
+    "totalVRAM_MB": {
+      "val": 4.817,
+      "max": 256,
+      "pass": true
+    },
+    "totalLoadMs": {
+      "val": 80.26,
+      "max": 3000,
+      "pass": true
+    },
+    "worstAsset": {
+      "val": 0.017837,
+      "max": 0.02,
+      "pass": true,
+      "note": "最差模型按分级类别上限判定"
+    },
+    "minNormal": {
+      "val": 0.914,
+      "min": 0.85,
+      "pass": true
+    },
+    "overBudgetCount": {
+      "val": 0,
+      "max": 0,
+      "pass": true
+    }
+  },
+  "globalPass": true,
+  "quarantine": [],
+  "generatedAt": "2026-12-11T07:26:54.733Z"
+}

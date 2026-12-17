@@ -1,0 +1,79 @@
+{
+  "spec_version": "1.0.0",
+  "baseline_note": "目标效果图为 AI 自建基准；视觉门禁为渲染结果与自建基准的一致性校验，非用户提供设计稿。",
+  "page_hierarchy": {
+    "root": "lab-root",
+    "children": [
+      { "id": "topbar", "role": "header", "children": ["brand", "gate-badge", "view-switch"] },
+      { "id": "workspace", "role": "main", "children": ["sidebar", "viewport"] },
+      { "id": "sidebar", "children": ["contract-card", "gate-card", "metrics-card", "interaction-card"] },
+      { "id": "viewport", "children": ["canvas-3d", "viewport-caption"] },
+      { "id": "statusbar", "role": "footer", "children": ["fps", "faces", "baseline-tag"] }
+    ]
+  },
+  "component_tree": [
+    { "name": "TopBar", "props": ["title", "gateStatus"], "states": ["default"] },
+    { "name": "GateBadge", "props": ["passed", "total"], "states": ["default", "active"] },
+    { "name": "ViewSwitch", "props": ["views"], "states": ["default", "hover", "active"] },
+    { "name": "Card", "props": ["title", "rows"], "states": ["default", "hover"] },
+    { "name": "GateTable", "props": ["gates"], "states": ["default", "empty", "error", "loading"] },
+    { "name": "MetricTile", "props": ["label", "value", "unit"], "states": ["default", "loading"] },
+    { "name": "Chip", "props": ["label", "state"], "states": ["default", "hover", "active", "loading", "empty", "error"] },
+    { "name": "Viewport3D", "props": ["model"], "states": ["default", "loading", "error"] }
+  ],
+  "design_tokens": {
+    "color": {
+      "bg": "#0f172a",
+      "surface": "#1e293b",
+      "surface-alt": "#273449",
+      "border": "#334155",
+      "text": "#e2e8f0",
+      "text-muted": "#94a3b8",
+      "accent": "#38bdf8",
+      "accent-strong": "#0ea5e9",
+      "success": "#34d399",
+      "danger": "#f87171",
+      "warning": "#fbbf24",
+      "canvas": "#111c30"
+    },
+    "font": {
+      "family": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "size-xs": "11px",
+      "size-sm": "12px",
+      "size-md": "14px",
+      "size-lg": "18px",
+      "size-xl": "22px",
+      "weight-normal": "400",
+      "weight-bold": "600"
+    },
+    "spacing": { "none": "0px", "xs": "4px", "sm": "8px", "md": "12px", "lg": "16px", "xl": "24px" },
+    "radius": { "sm": "6px", "md": "10px", "lg": "14px", "pill": "999px" },
+    "shadow": { "card": "0 8px 24px rgba(2,6,23,0.45)", "glow": "0 0 16px rgba(56,189,248,0.35)" },
+    "layout": { "sidebar-width": "380px", "topbar-height": "56px", "statusbar-height": "32px", "canvas-min-height": "420px" },
+    "motion": { "fast": "120ms", "normal": "220ms", "lift": "-1px" }
+  },
+  "colors_source": "[AI提案]",
+  "fonts_source": "[AI提案]",
+  "spacing_source": "[AI提案]",
+  "radius_source": "[AI提案]",
+  "shadow_source": "[AI提案]",
+  "interaction_states": {
+    "hover": { "borderColor": "var(--color-accent)", "transform": "translateY(-1px)" },
+    "active": { "borderColor": "var(--color-accent-strong)", "boxShadow": "var(--shadow-glow)" },
+    "loading": { "opacity": "0.55", "pointerEvents": "none" },
+    "empty": { "opacity": "0.65", "content": "暂无数据" },
+    "error": { "borderColor": "var(--color-danger)", "color": "var(--color-danger)" }
+  },
+  "scene_ui_layer": {
+    "z_index": { "canvas": 0, "caption": 2, "sidebar": 3, "topbar": 4, "statusbar": 4 },
+    "pointer_events": { "canvas": "auto", "overlay": "none", "interactive_children": "auto" },
+    "rule": "3D 容器铺满 viewport，UI 面板独立于 canvas 的兄弟节点，禁止把 UI 覆盖在 canvas 焦点区域；caption 为只读叠层且 pointer-events:none。"
+  },
+  "visual_gate": {
+    "ssim_min": 0.9,
+    "mse_max": 0.01,
+    "delta_e_max": 3,
+    "component_position_tolerance_px": 2,
+    "source": "[默认值]"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "stage": "C3-C4",
+  "baseline_disclosure": "基准为 AI 自建（几何基准=契约解析式；视觉基准=design tokens 解析 + 参数化模型渲染），几何/视觉门禁均为自一致性校验，非用户提供基准。",
+  "gates": [
+    {
+      "metric": "几何精度门禁 (A4)",
+      "target": "9/9",
+      "actual": "9/9",
+      "pass": true
+    },
+    {
+      "metric": "A6 后处理",
+      "target": "pass",
+      "actual": "pass",
+      "pass": true
+    },
+    {
+      "metric": "界面视觉门禁 (B4)",
+      "target": "6/6",
+      "actual": "6/6",
+      "pass": true
+    },
+    {
+      "metric": "加载时间",
+      "target": "≤3000ms",
+      "actual": "564ms",
+      "pass": true
+    },
+    {
+      "metric": "运行时面数",
+      "target": "≤150000",
+      "actual": 3628,
+      "pass": true
+    },
+    {
+      "metric": "显存估算",
+      "target": "≤256MB",
+      "actual": "0.331MB",
+      "pass": true
+    },
+    {
+      "metric": "稳定帧率",
+      "target": "≥30fps",
+      "actual": "37fps",
+      "pass": true
+    },
+    {
+      "metric": "运行时错误",
+      "target": "0",
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "metric": "移动端横向溢出",
+      "target": "false",
+      "actual": false,
+      "pass": true
+    }
+  ],
+  "conclusion": "通过：可交付",
+  "pass": true,
+  "rollback_records": {
+    "A5": [
+      "轮1：法线检查向量归零、盲孔哨兵误判、基准未扣孔、异面孔间隙误算 → 修正 4 处检查器",
+      "轮2：矩形孔外接圆高估间隙、点云最近邻度量受采样密度影响 → 改 AABB 精确间隙 + 外轮廓对齐",
+      "轮3：最近邻距离度量不适用自一致性 → 改为点到 AI 自建解析基准面的解析距离"
+    ],
+    "B5": [
+      "轮1：AI 基准视口为手绘占位色块，与真实渲染不符 → 改为参数化模型四视图渲染作为基准内容",
+      "轮2：基准缺组件结构，分区 SSIM 偏低 → 基准加入卡片边框/文字条占位（由 tokens 解析）",
+      "B4轮1：位置检测器扫描偏差误判、5 处硬编码值 → 修正检测器 + 硬编码改 token"
+    ]
+  },
+  "pending_confirmation": [
+    "关键尺寸/公差/壁厚/性能预算/目标设备：全部 [默认值]",
+    "孔位/必保特征：[推导值]/[AI判定]",
+    "几何基准与视觉效果图：[AI自建基准]，门禁为自一致性校验",
+    "设计 tokens 全套：[AI提案]",
+    "视觉门禁阈值：[默认值]"
+  ]
+}

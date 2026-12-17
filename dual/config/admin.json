@@ -1,0 +1,8 @@
+{
+  "system": "admin",
+  "db_path": "D:/ylsq/dual/data/admin.db",
+  "db_role": "admin_runtime",
+  "db_key_fingerprint": "116e568bfe320db16684685b4bf3060c4a1095d0f6a40756bc714c0028828dbe",
+  "port": 5101,
+  "description": "数据独立化后台：账号/权限/数据源配置/资产元数据/审计/配额/配置事件"
+}

@@ -1,0 +1,63 @@
+{
+  "stage": "B4",
+  "baseline_note": "目标效果图为 AI 自建基准；门禁为一致性校验，非用户提供设计稿。",
+  "gates": [
+    {
+      "metric": "SSIM",
+      "target": "≥0.9",
+      "actual": 0.917,
+      "pass": true
+    },
+    {
+      "metric": "MSE",
+      "target": "≤0.01",
+      "actual": 0.004219,
+      "pass": true
+    },
+    {
+      "metric": "感知色差 ΔE",
+      "target": "≤3",
+      "actual": 1.65,
+      "pass": true
+    },
+    {
+      "metric": "关键组件位置偏差",
+      "target": "≤2px",
+      "actual": 2,
+      "pass": true
+    },
+    {
+      "metric": "交互状态截图覆盖",
+      "target": "6/6",
+      "actual": "6/6",
+      "pass": true
+    },
+    {
+      "metric": "design token 使用率",
+      "target": "100%",
+      "actual": "100.0%",
+      "pass": true
+    }
+  ],
+  "pass": true,
+  "component_deviation_px": {
+    "topbar_bottom_px": 2,
+    "sidebar_right_px": 2,
+    "statusbar_top_px": 2
+  },
+  "token_usage": {
+    "ratio": 1.0,
+    "tokenized": 89,
+    "total": 89,
+    "violations": []
+  },
+  "state_screenshots": {
+    "default": true,
+    "hover": true,
+    "active": true,
+    "loading": true,
+    "empty": true,
+    "error": true
+  },
+  "known_diff": "分区级差异（topbar/sidebar）来自 AI 基准的解析绘制与实际字体渲染差异，非布局/间距/层级缺陷；已记录未掩盖。"
+}

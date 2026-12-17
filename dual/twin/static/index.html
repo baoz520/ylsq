@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数字孪生 · 数据源 B</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="login" class="login-shell">
+    <form class="login-card" id="loginForm">
+      <div class="brand"><span class="logo">B</span><div><strong>数字孪生运行中心</strong><small>DATA SOURCE B · ISOLATED</small></div></div>
+      <label>账号<input name="username" autocomplete="username" placeholder="twin account" required></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required></label>
+      <button type="submit" class="primary">进入孪生</button>
+      <p class="hint" id="loginMsg"></p>
+    </form>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand"><span class="logo">B</span><div><strong>数字孪生运行中心</strong><small>数据源 B · 独立运行库</small></div></div>
+      <div class="top-actions"><span class="badge">实例 ylsq-main</span><span id="clock"></span><button id="logout">退出</button></div>
+    </header>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <section class="panel scene-panel">
+        <div class="panel-head"><h3>3D 社区态势</h3><span id="sceneConfig">配置加载中</span></div>
+        <canvas id="scene"></canvas>
+        <div class="legend"><span class="dot green"></span>可自理<span class="dot red"></span>不可自理<span class="dot gray"></span>公共服务</div>
+      </section>
+      <section class="panel"><div class="panel-head"><h3>设备状态</h3><span id="deviceTime"></span></div><div id="devices"></div></section>
+      <section class="panel"><div class="panel-head"><h3>环境温度时序</h3><span>最近 60 点</span></div><svg id="chart" viewBox="0 0 600 180" preserveAspectRatio="none"></svg></section>
+      <section class="panel"><div class="panel-head"><h3>渲染资产</h3><span>data source B</span></div><div id="assets"></div></section>
+      <section class="panel"><div class="panel-head"><h3>后台配置事件</h3><span>签名订阅 · 无共享表</span></div><div id="events"></div></section>
+      <section class="panel"><div class="panel-head"><h3>隔离自检</h3><span>runtime guard</span></div><pre id="isolation"></pre></section>
+    </div>
+  </div>
+  <script type="module" src="./assets/app.js"></script>
+</body>
+</html>

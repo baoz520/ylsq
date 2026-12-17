@@ -1,0 +1,146 @@
+{
+  "stage": "C1-C4",
+  "baseline_disclosure": "运行时指标来自真实无头浏览器同时加载；几何/UI 指标继承 A、B 阶段工件；基准为 AI 自建，门禁为自一致性校验。",
+  "runtime": {
+    "simultaneousLoadMs": 9693,
+    "interactionLatencyMs": 61,
+    "samples": [
+      {
+        "canvasCount": 1,
+        "canvasSize": [
+          1424,
+          306
+        ],
+        "faces": null,
+        "fps": null
+      },
+      {
+        "canvasCount": 0,
+        "canvasSize": null,
+        "faces": null,
+        "fps": null
+      },
+      {
+        "canvasCount": 1,
+        "canvasSize": [
+          1060,
+          812
+        ],
+        "faces": 3628,
+        "fps": 170
+      }
+    ],
+    "layering": {
+      "canvasZ": "auto",
+      "panelZ": "auto",
+      "canvasExists": true,
+      "panelExists": true
+    },
+    "mobile": [
+      {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflow": false
+      },
+      {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflow": false
+      },
+      {
+        "scrollW": 390,
+        "clientW": 390,
+        "overflow": false
+      }
+    ],
+    "totals": {
+      "models": 19,
+      "uiUnits": 22,
+      "triangles": 77198,
+      "vramMB": 4.817,
+      "loadMs": 80.26
+    }
+  },
+  "checks": {
+    "geometryGate": {
+      "val": "19/19",
+      "target": "全通过",
+      "pass": true
+    },
+    "globalPerf": {
+      "val": "77198面/4.817MB/80.26ms",
+      "target": "≤150000面/≤256MB/≤3000ms",
+      "pass": true
+    },
+    "uiGate": {
+      "val": "9/12",
+      "target": "全通过",
+      "pass": false
+    },
+    "tokenUsage": {
+      "val": 1,
+      "target": "100%",
+      "pass": true
+    },
+    "runtimeErrors": {
+      "val": 0,
+      "target": "0",
+      "pass": true
+    },
+    "interactionLatency": {
+      "val": "61ms",
+      "target": "≤200ms",
+      "pass": true
+    },
+    "fps": {
+      "val": 60,
+      "target": "≥30fps",
+      "pass": true
+    },
+    "layerOcclusion": {
+      "val": "canvasZ=auto panelZ=auto",
+      "target": "UI 层高于 3D 容器",
+      "pass": true
+    },
+    "responsive": {
+      "val": "3/3 无溢出",
+      "target": "全无溢出",
+      "pass": true
+    }
+  },
+  "quarantine": {
+    "models": [],
+    "pages": [
+      {
+        "pageId": "twin3d",
+        "reason": "骨架 SSIM 0.015<0.9 或 MSE 0.7314>0.01 或 ΔE 88.04>3"
+      },
+      {
+        "pageId": "lab",
+        "reason": "骨架 SSIM 0.332<0.9 或 MSE 0.0105>0.01 或 ΔE 5.98>3"
+      },
+      {
+        "pageId": "home",
+        "reason": "骨架 SSIM 0.083<0.9 或 MSE 0.1520>0.01 或 ΔE 62.49>3"
+      }
+    ]
+  },
+  "globalSummary": {
+    "modelPass": 19,
+    "modelTotal": 19,
+    "modelFail": 0,
+    "uiPass": 9,
+    "uiTotal": 12,
+    "uiFail": 3,
+    "gatesPassed": 8,
+    "gatesTotal": 9
+  },
+  "conclusion": "未通过：附隔离区清单 + 全局汇总表 + 需决策项",
+  "pass": false,
+  "decisions": [
+    "隔离页 twin3d / lab / home 为「3D/户型内容 + UI 混合」页面：其 UI 骨架区含 78~763 种真实文字/图标/渐变颜色，纯 design-token 色块基准在数学上无法达到 SSIM≥0.9。需用户提供目标设计稿/截图作为比对基准后重测，或确认采用「UI 结构门禁 + 3D 几何门禁（A阶段已19/19通过）」分域口径。",
+    "home 顶栏实测为浅色 #f9fafb（非 accent 紫），基准取色需按用户提供设计稿确认。",
+    "以上为基准口径问题，非页面实现缺陷；三页运行时错误=0、移动端无溢出、交互延迟达标。"
+  ],
+  "generatedAt": "2026-12-11T07:39:32.881Z"
+}

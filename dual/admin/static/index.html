@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据独立化后台 · 数据源 A</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="login" class="login-shell">
+    <form class="login-card" id="loginForm">
+      <div class="brand"><span class="logo">A</span><div><strong>数据独立化后台</strong><small>DATA SOURCE A · ISOLATED</small></div></div>
+      <label>账号<input name="username" autocomplete="username" placeholder="admin account" required></label>
+      <label>密码<input name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required></label>
+      <button type="submit">登录后台</button>
+      <p class="hint" id="loginMsg"></p>
+    </form>
+  </div>
+
+  <div id="app" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">A</span><div><strong>数据独立化后台</strong><small>数据源 A · 独立库</small></div></div>
+      <nav id="nav">
+        <button data-view="overview" class="active">总览</button>
+        <button data-view="accounts">账号</button>
+        <button data-view="permissions">权限</button>
+        <button data-view="dataSources">数据源配置</button>
+        <button data-view="assets">资产元数据</button>
+        <button data-view="quotas">孪生配额</button>
+        <button data-view="audit">登录审计</button>
+        <button data-view="events">配置事件</button>
+      </nav>
+      <div class="user-box">
+        <span id="userName">-</span>
+        <button id="logout">退出</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><strong id="viewTitle">总览</strong><small id="viewSubtitle">后台管理面 · 不含孪生运行数据</small></div><span class="badge">A · ISOLATED</span></header>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

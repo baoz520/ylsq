@@ -1,0 +1,197 @@
+E (1056) esp_core_dump_flash: No core du����ѥѥ���found!
+E (1056) esp_core_dump_flash: No core dump partition found!
+[    33][E][esp32-hal-gpio.c:102] __pinMode(): Invalid pin selected
+[   863][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+[   864][E][sd_diskio.cpp:805] sdcard_mount(): f_mount failed: (3) The physical drive cannot work
+[  1170][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+Card Mount Failed
+[  1171][E][vfs_api.cpp:24] open(): File system is not mounted
+[  1366][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+[MEM] stats load sessions=0 rounds=0 correct=0
+[WIFI] auto-connect saved ssid='Xiaomi 14'
+[WIFI] boot verify scan = 12 networks
+[WIFI] begin ssid='Xiaomi 14' pass='0987654321'
+[WIFI] t=0.0s status=6
+[WIFI] t=0.3s status=3
+[WIFI] CONNECTED ip=10.229.33.191
+[WIFI] connect result=1 finalStatus=3
+[WIFI] credential saved ssid='Xiaomi 14'
+[DATA] NTP configTime called
+[WIFI] scan triggered by UI switch
+[DATA] weather update triggered
+[WIFI] scan found 12 networks
+[DATA] dns seniverse res=1 ip=116.62.81.138 freeHeap=70088
+[DATA] weather now httpCode=200
+[DATA] weather daily httpCode=200
+[DATA] weather httpCode=200,200 freeHeap=67468
+[DATA] weather respLen=267,1031
+[DATA] weather updated: 深圳 23C 阵雨
+[DATA] NTP synced 2026-12-09 12:06:41
+[ 45897][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+[MEM] start match, parent=0x3fffa260
+[MEM] game UI built
+Guru Meditation Error: Core  1 panic'ed (LoadStoreAlignment). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x400d9bf2  PS      : 0x00060830  A0      : 0x800dc20c  A1      : 0x3ffebc30  
+A2      : 0x3fff9984  A3      : 0x00000000  A4      : 0x00000021  A5      : 0x00000013  
+A6      : 0x00000000  A7      : 0x00000000  A8      : 0x400edc3d  A9      : 0x007bf7e8  
+A10     : 0x00000001  A11     : 0x00000000  A12     : 0x00000021  A13     : 0x0000002c  
+A14     : 0x00000000  A15     : 0x00000000  SAR     : 0x00000018  EXCCAUSE: 0x00000009  
+EXCVADDR: 0x400edc41  LBEG    : 0x400edc3d  LEND    : 0x400edc60  LCOUNT  : 0x00000003  
+
+
+Backtrace: 0x400d9bef:0x3ffebc30 0x400dc209:0x3ffebc50 0x401bbadf:0x3ffebc70 0x400e09a1:0x3ffebc90 0x400e09d7:0x3ffebcb0 0x400e0a9a:0x3ffebcd0 0x400d5825:0x3ffebcf0 0x400d844f:0x3ffebd10 0x400d9b7a:0x3ffebd30 0x400d9bd6:0x3ffebd50 0x400d9d2a:0x3ffebd90 0x400da390:0x3ffebdc0 0x400ee310:0x3ffebe10 0x400d5e85:0x3ffebe40
+
+
+
+
+ELF file SHA256: e3a7926f0a6a828f
+
+E (5262) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1184
+load:0x40078000,len:13232
+load:0x40080400,len:3028
+entry 0x400805e4
+E (1055) esp_core_dump_flash: No core du����ѥѥ���found!
+E (1056) esp_core_dump_flash: No core dump partition found!
+[    33][E][esp32-hal-gpio.c:102] __pinMode(): Invalid pin selected
+[   863][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+[   864][E][sd_diskio.cpp:805] sdcard_mount(): f_mount failed: (3) The physical drive cannot work
+[  1170][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+Card Mount Failed
+[  1171][E][vfs_api.cpp:24] open(): File system is not mounted
+[  1366][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+[MEM] stats load sessions=0 rounds=0 correct=0
+[WIFI] auto-connect saved ssid='Xiaomi 14'
+[  4490][E][Preferences.cpp:50] begin(): nvs_open failed: NOT_FOUND
+[MEM] start sequence, parent=0x3fff97b0
+[MEM] game UI built
+[WIFI] boot verify scan = 15 networks
+[WIFI] begin ssid='Xiaomi 14' pass='0987654321'
+[WIFI] t=0.0s status=6
+[WIFI] t=1.2s status=3
+[WIFI] CONNECTED ip=10.229.33.191
+[WIFI] connect result=1 finalStatus=3
+[WIFI] credential saved ssid='Xiaomi 14'
+[DATA] NTP configTime called
+[WIFI] scan triggered by UI switch
+[DATA] NTP synced 2026-12-09 12:07:34
+[DATA] weather update triggered
+[WIFI] scan found 18 networks
+[ 16538][E][WiFiGeneric.cpp:1582] hostByName(): DNS Failed for api.seniverse.com
+[DATA] dns seniverse res=0 ip=0.0.0.0 freeHeap=65104
+[DATA] weather now httpCode=200
+[DATA] weather daily httpCode=200
+[DATA] weather httpCode=200,200 freeHeap=62824
+[DATA] weather respLen=267,1031
+[DATA] weather updated: 深圳 23C 阵雨
+Guru Meditation Error: Core  1 panic'ed (LoadStoreAlignment). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x400d9bf2  PS      : 0x00060830  A0      : 0x800dc20c  A1      : 0x3ffebc30  
+A2      : 0x3fff93e0  A3      : 0x00000000  A4      : 0x00000021  A5      : 0x00000013  
+A6      : 0x00000003  A7      : 0x00060023  A8      : 0x400edc3d  A9      : 0x007bf7e8  
+A10     : 0x00000001  A11     : 0x00000000  A12     : 0x00000021  A13     : 0x0000002c  
+A14     : 0x00000001  A15     : 0x3ffe46e0  SAR     : 0x00000018  EXCCAUSE: 0x00000009  
+EXCVADDR: 0x400edc41  LBEG    : 0x400edc3d  LEND    : 0x400edc60  LCOUNT  : 0x00000003  
+
+
+Backtrace: 0x400d9bef:0x3ffebc30 0x400dc209:0x3ffebc50 0x401bbadf:0x3ffebc70 0x400e09a1:0x3ffebc90 0x400e09d7:0x3ffebcb0 0x400e0a9a:0x3ffebcd0 0x400d5825:0x3ffebcf0 0x400d844f:0x3ffebd10 0x400d9b7a:0x3ffebd30 0x400d9bd6:0x3ffebd50 0x400d9d2a:0x3ffebd90 0x400da390:0x3ffebdc0 0x400ee310:0x3ffebe10 0x400d5e85:0x3ffebe40
+
+
+
+
+ELF file SHA256: e3a7926f0a6a828f
+
+E (13605) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1184
+load:0x40078000,len:13232
+load:0x40080400,len:3028
+entry 0x400805e4
+E (1055) esp_core_dump_flash: No core du����ѥѥ���found!
+E (1056) esp_core_dump_flash: No core dump partition found!
+[    36][E][esp32-hal-gpio.c:102] __pinMode(): Invalid pin selected
+[   867][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+[   868][E][sd_diskio.cpp:805] sdcard_mount(): f_mount failed: (3) The physical drive cannot work
+[  1174][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+Card Mount Failed
+[  1175][E][vfs_api.cpp:24] open(): File system is not mounted
+[MEM] stats load sessions=1 rounds=2 correct=2
+[WIFI] auto-connect saved ssid='Xiaomi 14'
+[WIFI] boot verify scan = 13 networks
+[WIFI] begin ssid='Xiaomi 14' pass='0987654321'
+[WIFI] t=0.0s status=6
+[WIFI] t=1.2s status=0
+[WIFI] t=1.3s status=3
+[WIFI] CONNECTED ip=10.229.33.191
+[WIFI] connect result=1 finalStatus=3
+[WIFI] credential saved ssid='Xiaomi 14'
+[DATA] NTP configTime called
+[WIFI] scan triggered by UI switch
+[MEM] start sequence, parent=0x3fff9ddc
+[MEM] game UI built
+[DATA] NTP synced 2026-12-09 12:08:06
+[DATA] weather update triggered
+[WIFI] scan found 9 networks
+[ 16540][E][WiFiGeneric.cpp:1582] hostByName(): DNS Failed for api.seniverse.com
+[DATA] dns seniverse res=0 ip=0.0.0.0 freeHeap=66332
+[DATA] weather now httpCode=200
+[DATA] weather daily httpCode=200
+[DATA] weather httpCode=200,200 freeHeap=62380
+[DATA] weather respLen=267,1031
+[DATA] weather updated: 深圳 23C 阵雨
+Guru Meditation Error: Core  1 panic'ed (LoadProhibited). Exception was unhandled.
+
+Core  1 register dump:
+PC      : 0x400d9bf2  PS      : 0x00060e30  A0      : 0x800dc20c  A1      : 0x3ffebc30  
+A2      : 0x3fffa00c  A3      : 0x00000000  A4      : 0x00000021  A5      : 0x00000013  
+A6      : 0x00000000  A7      : 0x00000000  A8      : 0x00060430  A9      : 0x3ffeba68  
+A10     : 0x00000001  A11     : 0x00000000  A12     : 0x00000021  A13     : 0x0000002c  
+A14     : 0x00000000  A15     : 0x00000000  SAR     : 0x00000018  EXCCAUSE: 0x0000001c  
+EXCVADDR: 0x00060434  LBEG    : 0x400edc3d  LEND    : 0x400edc60  LCOUNT  : 0x00000003  
+
+
+Backtrace: 0x400d9bef:0x3ffebc30 0x400dc209:0x3ffebc50 0x401bbadf:0x3ffebc70 0x400e09a1:0x3ffebc90 0x400e09d7:0x3ffebcb0 0x400e0a9a:0x3ffebcd0 0x400d5825:0x3ffebcf0 0x400d844f:0x3ffebd10 0x400d9b7a:0x3ffebd30 0x400d9bd6:0x3ffebd50 0x400d9d2a:0x3ffebd90 0x400da390:0x3ffebdc0 0x400ee310:0x3ffebe10 0x400d5e85:0x3ffebe40
+
+
+
+
+ELF file SHA256: e3a7926f0a6a828f
+
+E (2686) esp_core_dump_flash: Core dump flash config is corrupted! CRC=0x7bd5c66f instead of 0x0
+Rebooting...
+ets Jul 29 2019 12:21:46
+
+rst:0xc (SW_CPU_RESET),boot:0x17 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:1184
+load:0x40078000,len:13232
+load:0x40080400,len:3028
+entry 0x400805e4
+E (1055) esp_core_dump_flash: No core du����ѥѥ���found!
+E (1056) esp_core_dump_flash: No core dump partition found!
+[    36][E][esp32-hal-gpio.c:102] __pinMode(): Invalid pin selected
+[   867][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+[   868][E][sd_diskio.cpp:805] sdcard_mount(): f_mount failed: (3) The physical drive cannot work
+[  1174][E][sd_diskio.cpp:199] sdCommand(): Card Failed! cmd: 0x00
+Card Mount Failed
+[  1175][E][vfs_api.cpp:24] open(): File system is not mounted
+[MEM] stats load sessions=1 rounds=2 correct=2
+[WIFI] auto-connect saved ssid='Xiaomi 14'

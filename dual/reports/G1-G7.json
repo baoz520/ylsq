@@ -1,0 +1,268 @@
+{
+  "generatedAt": "2026-12-11T08:25:45Z",
+  "gates": {
+    "G1": true,
+    "G2": true,
+    "G3": true,
+    "G4": true,
+    "G5": true,
+    "G6": true,
+    "G7": true
+  },
+  "passed": 7,
+  "total": 7,
+  "conclusion": "全量通过：可交付",
+  "details": {
+    "G1": {
+      "adminDb": "D:/ylsq/dual/data/admin.db",
+      "twinDb": "D:/ylsq/dual/data/twin.db",
+      "adminTables": [
+        "accounts",
+        "asset_metadata",
+        "audit_logs",
+        "config_events",
+        "data_sources",
+        "permissions",
+        "sqlite_sequence",
+        "system_meta",
+        "twin_quotas"
+      ],
+      "twinTables": [
+        "device_states",
+        "login_audit",
+        "received_events",
+        "render_assets",
+        "sqlite_sequence",
+        "system_meta",
+        "time_series",
+        "twin_instances"
+      ],
+      "sharedBusinessTables": [],
+      "errors": []
+    },
+    "G2": {
+      "correctAdmin": 200,
+      "correctTwin": 200,
+      "baozToAdmin": {
+        "status": 401,
+        "body": {
+          "error": "账号或密码错误"
+        }
+      },
+      "damiToTwin": {
+        "status": 401,
+        "body": {
+          "error": "账号或密码错误",
+          "reason": "wrong_system"
+        }
+      }
+    },
+    "G3": {
+      "adminTokenToTwin": {
+        "status": 401,
+        "body": {
+          "error": "unauthorized"
+        }
+      },
+      "twinTokenToAdmin": {
+        "status": 401,
+        "body": {
+          "error": "unauthorized"
+        }
+      },
+      "twinTokenToTwin": 200,
+      "adminTokenToAdmin": 200
+    },
+    "G4": {
+      "leakedSecrets": [],
+      "hashPrefixes": [
+        "$argon2id$v=19$m=64,t=2,",
+        "$argon2id$v=19$m=64,t=2,"
+      ],
+      "algorithm": "Argon2id (RFC 9106 self-tested)"
+    },
+    "G5": {
+      "adminColumns": [
+        "id",
+        "system",
+        "username",
+        "ip",
+        "user_agent",
+        "action",
+        "result",
+        "reason",
+        "created_at"
+      ],
+      "twinColumns": [
+        "id",
+        "username",
+        "ip",
+        "result",
+        "reason",
+        "system",
+        "created_at"
+      ],
+      "adminRecent": [
+        {
+          "id": 31,
+          "system": "admin",
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "user_agent": "Python-urllib/3.14",
+          "action": "login",
+          "result": "failure",
+          "reason": "wrong_system",
+          "created_at": "2026-12-11T08:25:42+00:00"
+        },
+        {
+          "id": 30,
+          "system": "twin",
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "user_agent": "Python-urllib/3.14",
+          "action": "login",
+          "result": "success",
+          "reason": "ok",
+          "created_at": "2026-12-11T08:25:42+00:00"
+        },
+        {
+          "id": 29,
+          "system": "admin",
+          "username": "dami",
+          "ip": "127.0.0.1",
+          "user_agent": "Python-urllib/3.14",
+          "action": "login",
+          "result": "success",
+          "reason": "ok",
+          "created_at": "2026-12-11T08:25:42+00:00"
+        },
+        {
+          "id": 28,
+          "system": "twin",
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "user_agent": "Python-urllib/3.14",
+          "action": "login",
+          "result": "success",
+          "reason": "ok",
+          "created_at": "2026-12-11T08:25:07+00:00"
+        },
+        {
+          "id": 27,
+          "system": "admin",
+          "username": "dami",
+          "ip": "127.0.0.1",
+          "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+          "action": "login",
+          "result": "success",
+          "reason": "ok",
+          "created_at": "2026-12-11T08:25:04+00:00"
+        }
+      ],
+      "twinRecent": [
+        {
+          "id": 13,
+          "username": "dami",
+          "ip": "127.0.0.1",
+          "result": "failure",
+          "reason": "wrong_system",
+          "system": "twin",
+          "created_at": "2026-12-11T08:25:42+00:00"
+        },
+        {
+          "id": 12,
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "result": "success",
+          "reason": "ok",
+          "system": "twin",
+          "created_at": "2026-12-11T08:25:42+00:00"
+        },
+        {
+          "id": 11,
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "result": "success",
+          "reason": "ok",
+          "system": "twin",
+          "created_at": "2026-12-11T08:25:07+00:00"
+        },
+        {
+          "id": 10,
+          "username": "dami",
+          "ip": "127.0.0.1",
+          "result": "failure",
+          "reason": "wrong_system",
+          "system": "twin",
+          "created_at": "2026-12-11T08:22:22+00:00"
+        },
+        {
+          "id": 9,
+          "username": "baoz",
+          "ip": "127.0.0.1",
+          "result": "success",
+          "reason": "ok",
+          "system": "twin",
+          "created_at": "2026-12-11T08:22:22+00:00"
+        }
+      ]
+    },
+    "G6": {
+      "badDbExit": 3,
+      "badDbOutput": "{\"mode\": \"bad-db\", \"ok\": false, \"errors\": [\"FATAL: admin and twin connections point to the same database\", \"FATAL: database filenames must be admin.db / twin.db\"], \"adminDb\": \"D:/ylsq/dual/data/admin.db\", \"twinDb\": \"D:/ylsq/dual/data/admin.db\", \"credentialFingerprints\": {\"admin\": \"116e568bfe32\", \"twin\": \"b045b66ef139\"}}",
+      "badKeyExit": 3,
+      "badKeyOutput": "{\"mode\": \"bad-key\", \"ok\": false, \"errors\": [\"FATAL: admin and twin DB credentials are identical\"], \"adminDb\": \"D:/ylsq/dual/data/admin.db\", \"twinDb\": \"D:/ylsq/dual/data/twin.db\", \"credentialFingerprints\": {\"admin\": \"116e568bfe32\", \"twin\": \"116e568bfe32\"}}",
+      "twinProcessWithAdminKeyExit": 1,
+      "twinProcessOutput": "Traceback (most recent call last):\n  File \"D:\\ylsq\\dual\\twin\\app.py\", line 25, in <module>\n    guard.enforce(\"twin\")\n    ~~~~~~~~~~~~~^^^^^^^^\n  File \"D:\\ylsq\\dual\\common\\guard.py\", line 35, in enforce\n    raise IsolationError(f\"{system} process must not hold {forbidden}\")\ncommon.guard.IsolationError: twin process must not hold ADMIN_DB_KEY"
+    },
+    "G7": {
+      "publishStatus": 200,
+      "publish": {
+        "eventId": "5588017daf2a4ddf8cef4dfe084b0a28",
+        "ok": true,
+        "response": "{\"applied\":true,\"eventId\":\"5588017daf2a4ddf8cef4dfe084b0a28\",\"ok\":true}\n",
+        "result": "delivered",
+        "status": 200
+      },
+      "receivedStatus": 200,
+      "received": [
+        {
+          "applied_at": "2026-12-11T08:25:43+00:00",
+          "event_id": "5588017daf2a4ddf8cef4dfe084b0a28",
+          "event_type": "config.updated",
+          "payload_json": "{\"refresh_interval\": 8, \"theme\": \"dark\", \"lod\": \"high\"}",
+          "received_at": "2026-12-11T08:25:43+00:00",
+          "signature_valid": 1,
+          "source": "admin"
+        }
+      ],
+      "appliedConfig": {
+        "refresh_interval": 8,
+        "theme": "dark",
+        "lod": "high",
+        "lastEventId": "5588017daf2a4ddf8cef4dfe084b0a28"
+      },
+      "adminEventStatus": "delivered",
+      "sharedTables": []
+    }
+  },
+  "extraChecks": {
+    "lockout": {
+      "fiveFailures": [
+        401,
+        401,
+        401,
+        401,
+        401
+      ],
+      "sixthStatus": 423,
+      "lockedUntilSet": true,
+      "passed": true
+    }
+  },
+  "baseline_disclosure": {
+    "passwords": "用户提供，启动时经环境变量注入；种子脚本读取环境变量",
+    "argon2": "纯 Python RFC 9106 实现，已用官方测试向量自校验",
+    "ports": "5100 网关 / 5101 后台 / 5102 孪生 [默认值]"
+  }
+}

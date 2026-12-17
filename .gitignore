@@ -1,0 +1,22 @@
+# ============================================================
+# 上传前清理规则（GitHub 公开仓库）
+# 1) 单文件 100MB 硬限制
+# 2) 鉴权密钥与数据库
+# 3) 用户指定不上传的独立 git 仓库工程
+# ============================================================
+
+# --- 超过 100MB 的安装包 / 打包文件 ---
+终端/esp32-s3/ArduinoIDE/Arduino IDE.exe
+终端/esp32-s3/工具/arduino-ide_2.3.11_Windows_64bit.exe
+
+# --- 鉴权密钥与数据库（公开仓库严禁提交） ---
+js/backend/data/.auth_secret
+js/backend/data/ylsq.db
+dual/data/admin.db
+dual/data/twin.db
+
+# --- 用户指定：整个独立 git 仓库工程不上传 ---
+终端/esp32s3-lvgl-terminal/
+
+# --- 嵌套 git 元数据 ---
+**/.git/

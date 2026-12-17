@@ -1,0 +1,29 @@
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.1.102:5000
+Press CTRL+C to quit
+127.0.0.1 - - [12/Nov/2026 09:52:16] "OPTIONS /api/alerts HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "OPTIONS /api/kpi HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "OPTIONS /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "OPTIONS /api/roofinfos HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "GET /api/roofinfos HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "GET /api/alerts HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "GET /api/kpi HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:16] "GET /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "OPTIONS /api/modules/health HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "OPTIONS /api/modules/safety HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "OPTIONS /api/modules/analysis HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "OPTIONS /api/modules/services HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "GET /api/modules/health HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "GET /api/modules/safety HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "GET /api/modules/analysis HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:17] "GET /api/modules/services HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:18] "GET /api/kpi HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:18] "GET /api/alerts HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:18] "GET /api/roofinfos HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:18] "GET /api/rooms HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:19] "GET /api/kpi HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:19] "GET /api/roofinfos HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:19] "GET /api/alerts HTTP/1.1" 200 -
+127.0.0.1 - - [12/Nov/2026 09:52:19] "GET /api/rooms HTTP/1.1" 200 -

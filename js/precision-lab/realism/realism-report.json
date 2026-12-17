@@ -1,0 +1,233 @@
+{
+  "task": "安装 3D 建模渲染技能包 + 数字孪生模型真实度增强（不删除/修改原有功能）",
+  "timestamp": "2026-12-11 16:54",
+  "skills": {
+    "source": "https://github.com/Wenmao-AI-Lab/3d-modeling-rendering-skills",
+    "installedTo": "C:/Users/Baoz/.workbuddy/skills/",
+    "count": 29,
+    "modules": [
+      "全流程主入口",
+      "软件连接与自动化控制",
+      "AI三维模型生成",
+      "素材获取与模型检索",
+      "建模与CAD建模",
+      "3D打印与实体输出",
+      "渲染与出图",
+      "脚本插件与批处理开发",
+      "Web三维展示与交付"
+    ],
+    "appliedMethodology": [
+      "Three.js 3D网页(资源/渲染循环/性能)",
+      "Three.js高性能3D(InstancedMesh/LOD/draw call)",
+      "程序化建模工作流(种子可复现/参数化)",
+      "Blender材质与LookDev(PBR数值/主材质复用)",
+      "Blender灯光设计",
+      "资产优化与游戏就绪(面数预算/合批/审计)",
+      "Three.js图形参考"
+    ]
+  },
+  "architecture": {
+    "approach": "纯叠加式增强（additive-only）",
+    "newModules": [
+      "js/src/scene/realismMaterials.js",
+      "js/src/scene/realismDetails.js"
+    ],
+    "changedExistingFiles": [
+      "js/src/scene/communityScene.js（仅 +3 行：1 import + 1 调用 + 1 try 包裹）"
+    ],
+    "backup": "js/src/scene/communityScene.orig.js（删掉 3 行即可完全回退）",
+    "contractProtection": [
+      "不删除/移动/缩放/重命名任何原有 mesh",
+      "不修改任何原有 mesh 的 userData（findMeta 拾取链保持）",
+      "所有新增构件 raycast 置空，不参与拾取 → 命中行为与增强前一致",
+      "createCommunity 返回结构 { root, entries, labels, walkers } 不变（仅附加 __realism 统计字段）",
+      "buildFloorDetail / getRoomColor 的房间图层着色逻辑零改动",
+      "材质替换仅针对程序化固定色表面，保留原 emissive/transparent/side/opacity",
+      "场地硬约束坐标、楼栋 x/z、分区配色、标签偏移全部不动"
+    ]
+  },
+  "geometryContract": {
+    "textureGeneration": "Canvas 2D 程序化生成，256×256，灰度明暗贴图与原有 color 相乘（完整保留既有配色）",
+    "seed": "mulberry32 + FNV-1a hash，可复现",
+    "pbrKinds": [
+      "wall",
+      "glass",
+      "roof",
+      "grass",
+      "road",
+      "pave",
+      "wood",
+      "foliage",
+      "water",
+      "concrete",
+      "stone"
+    ],
+    "materialsReplaced": 2070,
+    "materialsCached": 98,
+    "texturesCached": 11,
+    "estimatedTextureMB": 2.75,
+    "nodeFallback": "typeof document === 'undefined' 时自动降级为纯色 MeshStandardMaterial，Node 验收脚本不崩",
+    "details": {
+      "buildingDetailMeshes": 2181,
+      "buildingFeatures": [
+        "分格窗(横梃/窗台/每格暖光分块)",
+        "侧面窗竖梃",
+        "层间腰线",
+        "四角壁柱",
+        "勒脚",
+        "雨水管",
+        "空调外机带格栅",
+        "屋顶女儿墙/机房/排风管/太阳能板",
+        "入口门扇分格/门楣灯/台阶/无障碍扶手/门牌边框"
+      ],
+      "site": {
+        "markings": 85,
+        "trees": 75,
+        "people": 21,
+        "cars": 6,
+        "lamps": 26,
+        "benches": 14,
+        "flowers": 36,
+        "ripples": 3,
+        "lilies": 7
+      },
+      "siteFeatures": [
+        "路面中心虚线/人行横道/路缘石",
+        "多层错落叶团树冠+分枝+树池",
+        "人物头发/领口/双手/鞋/接触阴影",
+        "车窗/车轮/前后灯",
+        "灯罩/底座",
+        "长椅靠背木条",
+        "水景涟漪/睡莲",
+        "花坛花簇加密",
+        "围墙压顶"
+      ]
+    },
+    "staticBatching": {
+      "groups": 187,
+      "removed": 2902,
+      "created": 187,
+      "meshesBefore": 5737,
+      "meshesAfter": 3022,
+      "trianglesBefore": 149142,
+      "trianglesAfter": 149142
+    }
+  },
+  "gates": [
+    {
+      "指标": "总三角面数",
+      "目标": "≤150000",
+      "实际": 149142,
+      "结果": "通过"
+    },
+    {
+      "指标": "稳定帧率",
+      "目标": "≥30fps",
+      "实际": 63.6,
+      "结果": "通过"
+    },
+    {
+      "指标": "运行时错误",
+      "目标": 0,
+      "实际": 0,
+      "结果": "通过"
+    },
+    {
+      "指标": "全景标签数",
+      "目标": 7,
+      "实际": 7,
+      "结果": "通过"
+    },
+    {
+      "指标": "KPI 卡片",
+      "目标": ">=6",
+      "实际": 7,
+      "结果": "通过"
+    },
+    {
+      "指标": "七图层切换",
+      "目标": "无异常",
+      "实际": "无异常",
+      "结果": "通过"
+    },
+    {
+      "指标": "分区筛选(全部/可自理/不可自理/公共服务)",
+      "目标": "4/4 且刷新后保持",
+      "实际": "4/4，等待 7s 跨过定时刷新仍保持",
+      "结果": "通过"
+    },
+    {
+      "指标": "空间树分区过滤",
+      "目标": "公共服务=2",
+      "实际": 2,
+      "结果": "通过"
+    },
+    {
+      "指标": "楼栋进入/楼层剖切",
+      "目标": "caption 正常",
+      "实际": "3F 楼层剖切 · 点击房间进入",
+      "结果": "通过"
+    },
+    {
+      "指标": "剖切态标签隐藏(原有设计)",
+      "目标": 0,
+      "实际": 0,
+      "结果": "通过"
+    },
+    {
+      "指标": "拾取链 userData.kind",
+      "目标": "保留",
+      "实际": "{ kind:'floor', id:'A', floor:1 }",
+      "结果": "通过"
+    },
+    {
+      "指标": "Node 端 createCommunity 冒烟",
+      "目标": "不崩",
+      "实际": "entries 7 / labels 7 / walkers 5",
+      "结果": "通过"
+    },
+    {
+      "指标": "npm run test",
+      "目标": "ALL PASS",
+      "实际": "ALL PASS",
+      "结果": "通过"
+    },
+    {
+      "指标": "vite build",
+      "目标": "通过",
+      "实际": "1.83s 通过",
+      "结果": "通过"
+    },
+    {
+      "指标": "服务健康 5000/5174/5175/5100/5101/5102",
+      "目标": "全在线",
+      "实际": "全在线(5000 health=ok)",
+      "结果": "通过"
+    }
+  ],
+  "regressionSuite": {
+    "passed": 17,
+    "total": 17,
+    "script": "precision-lab/realism/functional-regression.cjs"
+  },
+  "deliverables": {
+    "code": [
+      "js/src/scene/realismMaterials.js",
+      "js/src/scene/realismDetails.js",
+      "js/src/scene/communityScene.js"
+    ],
+    "backup": "js/src/scene/communityScene.orig.js",
+    "scripts": [
+      "precision-lab/realism/visual-check.cjs",
+      "precision-lab/realism/functional-regression.cjs",
+      "precision-lab/realism/scene-smoke.mjs"
+    ],
+    "screenshots": [
+      "precision-lab/realism/before.png",
+      "precision-lab/realism/after.png"
+    ],
+    "report": "precision-lab/realism/realism-report.json"
+  },
+  "rollback": "删除 communityScene.js 中的 import 与 enhanceCommunity 调用（或直接把 communityScene.orig.js 覆盖回去），并移除两个新模块；其余功能代码从未改动。",
+  "baseline_disclosure": "前后对比截图视口不同（before 1077×743 / after 1600×900），仅用于展示真实度差异；几何与性能数据来自真实实例化与无头浏览器实测。"
+}

@@ -1,0 +1,376 @@
+/* 馨福颐养 · Digital Twin Visual System */
+/* 叠加式视觉升级：保留 style.css 原样式，仅覆盖观感；响应式兜底仍以 style.css 末尾为准 */
+:root {
+  --bg: #07111f;
+  --panel: #0d1b2d;
+  --text: #edf6ff;
+  --muted: #9aafc7;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56,189,248,.13);
+  --cyan: #2dd4bf;
+  --blue: #3b82f6;
+  --danger: #fb7185;
+  --surface: rgba(14,30,49,.84);
+  --line: rgba(148,190,230,.16);
+  --glow: rgba(56,189,248,.18);
+  --radius: 16px;
+  --ease: cubic-bezier(.2,.8,.2,1);
+}
+
+body,
+.app,
+.mg-bg {
+  background:
+    radial-gradient(ellipse at 48% -15%,#173759,transparent 52%),
+    radial-gradient(ellipse at 100% 100%,#102c3c,transparent 45%),
+    linear-gradient(145deg,#07111f,#091624 60%,#06101c);
+  color: var(--text);
+}
+
+.app {
+  grid-template-rows: 64px auto minmax(0,1fr) 30px;
+}
+
+.topbar {
+  background: rgba(7,17,31,.86);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(22px);
+  box-shadow: 0 6px 28px #0002;
+}
+
+.logo,
+.login-logo,
+.mod-avatar,
+.avatar:not(.f) {
+  background: linear-gradient(135deg,#2563eb,#0891b2 58%,#14b8a6);
+  box-shadow: 0 6px 22px #0891b238;
+}
+
+.tab {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-weight: 500;
+  transition: background .22s,color .22s,border-color .22s;
+}
+
+.tab:hover {
+  color: #e0f2fe;
+  background: #38bdf810;
+  box-shadow: none;
+}
+
+.tab.active {
+  background: linear-gradient(120deg,#0284c738,#14b8a620);
+  border-color: #38bdf850;
+  box-shadow: inset 0 -2px #38bdf8;
+  color: #b9edff;
+}
+
+.panel,
+.mg-panel,
+.mg-card,
+.mod-card,
+.mod-stat,
+.kpi-card {
+  background: linear-gradient(145deg,rgba(22,43,66,.88),rgba(11,25,43,.9));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px #02061735,inset 0 1px #ffffff06;
+}
+
+.panel-title {
+  background: linear-gradient(90deg,#38bdf810,transparent);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 15px 16px;
+}
+
+.panel-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+}
+
+.panel-title h2::before {
+  content: '';
+  width: 3px;
+  height: 16px;
+  background: linear-gradient(#38bdf8,#2dd4bf);
+  box-shadow: 0 0 12px #38bdf880;
+  border-radius: 4px;
+}
+
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.kpi-card::before {
+  height: 2px;
+  background: linear-gradient(90deg,transparent,#38bdf8,#2dd4bf,transparent);
+  opacity: .7;
+}
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  right: -30px;
+  top: -40px;
+  width: 125px;
+  height: 125px;
+  background: radial-gradient(circle,#38bdf819,transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.kpi-card.warn {
+  background: linear-gradient(140deg,#421c2b,#211c2c);
+  border-color: #fb71854a;
+}
+
+.kpi-card.warn::before {
+  background: linear-gradient(90deg,transparent,#fb7185,transparent);
+}
+
+.kpi-card.category-self { border-color: #2dd4bf55; }
+.kpi-card.category-dependent { border-color: #fb718555; }
+
+.kpi-label { color: #a7bed5; }
+.kpi-foot { color: #91a8c0; }
+
+.kpi-value,
+.mod-stat strong {
+  font-weight: 700;
+  letter-spacing: -.025em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(110deg,#fff,#bce8ff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.kpi-card:hover,
+.mod-card:hover,
+.mod-stat:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf85c;
+  box-shadow: 0 14px 32px #02061755,0 0 18px #38bdf810;
+}
+
+.tree-building.active {
+  background: #0ea5e910;
+  border: 1px solid #38bdf837;
+  box-shadow: none;
+  border-radius: 12px;
+}
+
+.tree-row.mg-btn.ghost,
+.floor-row.mg-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 10px;
+}
+
+.tree-row.mg-btn.ghost:hover,
+.floor-row.mg-btn.ghost:hover {
+  background: #38bdf812;
+  transform: none;
+}
+
+.floor-row.mg-btn.ghost.active,
+.filter-chip.mg-btn.ghost.active {
+  background: #0284c728;
+  border-color: #38bdf845;
+  color: #7dd3fc;
+}
+
+.room-chip.mg-btn.ghost {
+  padding: 8px 3px;
+  border-radius: 8px;
+  font-size: 11px;
+  background: #ffffff05;
+  border-color: #ffffff10;
+  box-shadow: none;
+}
+
+.room-chip.mg-btn.occupied {
+  color: #5eead4;
+  background: #14b8a610;
+}
+
+.room-chip.mg-btn.alert {
+  color: #fda4af;
+  background: #f43f5e18;
+  border-color: #fb718540;
+}
+
+.room-chip.mg-btn.active,
+.tool-btn.mg-btn.ghost.active,
+.mod-btn.solid,
+.mod-close,
+.login-submit,
+.actions .primary {
+  color: white;
+  background: linear-gradient(120deg,#2563eb,#0284c7 55%,#0d9488);
+  border-color: #7dd3fc40;
+  box-shadow: 0 5px 16px #0284c72b;
+}
+
+.stage-wrap {
+  border: 1px solid #7dd3fc29;
+  background: #0b1c30;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px #02061760;
+  container-type: inline-size;
+}
+
+.stage-view canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-toolbar,
+.stage-caption,
+.stage-source,
+.stage-hint,
+.layer-legend,
+.heat-filter,
+.scene-label,
+.room-info,
+.reset-btn,
+.stage-toggle {
+  background: rgba(8,23,40,.86);
+  border: 1px solid #8dcaf336;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 8px 24px #02061744;
+  border-radius: 12px;
+}
+
+.stage-toolbar {
+  left: 14px;
+  bottom: 14px;
+  max-width: calc(100% - 146px);
+  padding: 5px;
+  gap: 4px;
+  flex-wrap: wrap;
+  z-index: 8;
+}
+
+.stage-toolbar .tool-btn.mg-btn.ghost {
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  padding: 8px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.stage-toolbar .tool-btn:not(.active) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.stage-toolbar .tool-btn:hover {
+  color: #bae6fd;
+  border-color: #38bdf83d;
+}
+
+.reset-btn { right: 14px; bottom: 14px; z-index: 9; }
+.stage-toggle { right: 14px; bottom: 62px; z-index: 9; }
+
+.scene-label {
+  padding: 9px 13px;
+  transition: opacity .2s,background .2s,border-color .2s,box-shadow .2s;
+}
+
+.scene-label:hover,
+.room-info:hover {
+  background: #0d2942ef;
+  border-color: #67e8f9;
+  box-shadow: 0 0 20px #22d3ee33;
+  z-index: 7;
+}
+
+.room-info:has(.ri-badge.alert) {
+  border-left: 3px solid #fb7185;
+}
+
+.room-info:has(.ri-badge.task):not(:has(.ri-badge.alert)) {
+  border-left: 3px solid #38bdf8;
+}
+
+.module-panel {
+  background:
+    radial-gradient(ellipse at 0 0,#0c4a6e55,transparent 55%),
+    linear-gradient(145deg,#0c1b2e,#081321);
+}
+
+.mod-head {
+  background: linear-gradient(115deg,#07598545,#0d948815,transparent);
+}
+
+.mod-head h2 {
+  background: linear-gradient(100deg,#fff,#7dd3fc);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+.mod-eyebrow { color: #7dd3fc; }
+.mod-eyebrow i { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; }
+.mod-row { border-radius: 10px; }
+.mod-row:hover { background: #38bdf810; border-color: #38bdf83d; }
+.mod-bar i,.bar i { background: linear-gradient(90deg,#2563eb,#22d3ee,#2dd4bf); }
+
+.statusbar {
+  background: #06101c;
+  border-color: var(--line);
+  color: #8fa8c2;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+
+@container (max-width: 850px) {
+  .stage-hint { display: none; }
+  .layer-legend { top: 62px; left: auto; right: 12px; transform: none; }
+}
+
+@container (max-width: 620px) {
+  .stage-caption { left: 10px; top: 10px; font-size: 11px; }
+  .stage-source { left: 10px; top: 54px; }
+  .layer-legend { display: none; }
+  .stage-toolbar {
+    left: 8px; right: 8px; bottom: 8px;
+    max-width: none; flex-wrap: nowrap; overflow-x: auto;
+  }
+  .stage-toggle { bottom: 60px; right: 8px; }
+  .reset-btn { bottom: 60px; right: 115px; }
+  .heat-filter { top: 94px; left: 8px; right: 8px; max-height: 40%; overflow: auto; }
+}
+
+@media (max-width: 900px) {
+  .app { grid-template-rows: auto auto minmax(0,1fr) auto; }
+  /* KPI 沿用 style.css 的 auto-fit 流式布局，避免横向滚动破坏自适应 */
+  .workspace { grid-auto-rows: max-content; }
+  .workspace > .stage-wrap { order: -1; min-height: 420px; }
+  .workspace > .panel { min-height: 260px; max-height: 480px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

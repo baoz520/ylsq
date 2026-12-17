@@ -1,0 +1,45 @@
+{
+  "device_flame_A101": {
+    "node_temp": 24.6,
+    "node_smoke": 0.02,
+    "node_flame_ir": 0,
+    "node_flame_uv": 0,
+    "node_battery": 92
+  },
+  "device_flame_A205": {
+    "node_temp": 25.1,
+    "node_smoke": 0.01,
+    "node_flame_ir": 0,
+    "node_flame_uv": 0,
+    "node_battery": 88
+  },
+  "device_flame_B102": {
+    "node_temp": 58.3,
+    "node_smoke": 0.78,
+    "node_flame_ir": 1,
+    "node_flame_uv": 1,
+    "node_battery": 85
+  },
+  "device_flame_B304": {
+    "node_temp": 24.2,
+    "node_smoke": 0.03,
+    "node_flame_ir": 0,
+    "node_flame_uv": 0,
+    "node_battery": 90
+  },
+  "device_flame_C101": {
+    "node_temp": 49.7,
+    "node_smoke": 0.45,
+    "node_flame_ir": 0,
+    "node_flame_uv": 1,
+    "node_battery": 79
+  },
+  "device_flame_D101": {
+    "node_temp": 23.9,
+    "node_smoke": 0.01,
+    "node_flame_ir": 0,
+    "node_flame_uv": 0,
+    "node_battery": 94
+  },
+  "time": "2026-12-18 14:32:05"
+}

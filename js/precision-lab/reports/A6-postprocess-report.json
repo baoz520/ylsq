@@ -1,0 +1,65 @@
+{
+  "stage": "A6",
+  "baseline_note": "基准为 AI 自建，门禁为自一致性校验（非用户提供基准）。",
+  "checks": [
+    {
+      "mesh": "front-plate",
+      "triangles": 2764,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "back-plate",
+      "triangles": 48,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "wall-left",
+      "triangles": 12,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "wall-right",
+      "triangles": 12,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "wall-bottom",
+      "triangles": 12,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "wall-top",
+      "triangles": 12,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    },
+    {
+      "mesh": "blind-boss",
+      "triangles": 768,
+      "duplicate_removed": 0,
+      "flipped_normals": 0,
+      "uv": "ok"
+    }
+  ],
+  "summary": {
+    "total_faces_before": 3628,
+    "duplicate_faces_removed": 0,
+    "flipped_normals": 0,
+    "uv_regenerated_meshes": 0,
+    "simplify_required": false,
+    "simplify_action": "无需简化：面数低于预算",
+    "deployable_mesh": "model/ST-100-deployable.obj"
+  },
+  "pass": true
+}

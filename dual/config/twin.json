@@ -1,0 +1,8 @@
+{
+  "system": "twin",
+  "db_path": "D:/ylsq/dual/data/twin.db",
+  "db_role": "twin_runtime",
+  "db_key_fingerprint": "b045b66ef1395f56728da3858060e910a1d64b858d8e76f4138d22f890f9fe05",
+  "port": 5102,
+  "description": "数字孪生：实例/设备状态/时序数据/渲染资产/配置事件消费记录"
+}

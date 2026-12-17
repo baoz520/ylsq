@@ -1,0 +1,5 @@
+{
+  "port": 5100,
+  "admin_internal_base": "http://127.0.0.1:5101",
+  "twin_internal_base": "http://127.0.0.1:5102"
+}

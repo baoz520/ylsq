@@ -1,0 +1,39 @@
+{
+  "stage": "C1-C2",
+  "baseline_note": "目标效果图为 AI 自建基准；视觉门禁为一致性校验，非用户提供设计稿。",
+  "loadMs": 564,
+  "runtime": {
+    "faces": 3628,
+    "geometries": 7,
+    "textures": 0,
+    "drawCalls": 7,
+    "vramBytesEstimate": 347040,
+    "vramMB": 0.331,
+    "fps": 42,
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "fpsSteady": 37
+  },
+  "errors": [],
+  "mobile": {
+    "viewport": "390x844",
+    "horizontalOverflow": false,
+    "screenshot": "assets/ui-mobile-390x844.png"
+  },
+  "screenshots": [
+    "view-iso",
+    "view-front",
+    "view-back",
+    "view-left",
+    "view-top",
+    "ui-default",
+    "ui-hover",
+    "ui-active",
+    "ui-loading",
+    "ui-empty",
+    "ui-error"
+  ],
+  "visual_observations": [
+    "正视四视图可见：4×Ø4.5 安装孔、90×44 显示窗、3×Ø12 按钮孔，均在契约公差内。",
+    "显示窗内可见内背面 Ø8 盲孔柱、中间按钮孔内可见背面线缆口；两者与前面板 Z 向相隔 29.5mm，物理干涉体积=0，属不同面开孔的正常透视可见，非几何缺陷，未做视觉掩盖。"
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "stage": "B3-B4",
+  "baseline_disclosure": "[AI提案] tokens / [默认值] 视觉门禁阈值 / [AI自建基准] 目标效果图由本规范解析绘制，门禁为一致性校验，非用户设计稿。",
+  "pages": [
+    {
+      "pageId": "twin3d",
+      "ssim": 0.0153,
+      "mse": 0.731395,
+      "deltaE": 88.044,
+      "regions": {
+        "topbar": {
+          "ssim": 0.0189,
+          "deltaE": 83.488
+        },
+        "sidebar": {
+          "ssim": 0.0036,
+          "deltaE": 87.993
+        },
+        "statusbar": {
+          "ssim": 0.0168,
+          "deltaE": 83.086
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": false,
+      "state": "QUARANTINE",
+      "reason": "骨架 SSIM 0.015<0.9 或 MSE 0.7314>0.01 或 ΔE 88.04>3",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "lab",
+      "ssim": 0.3319,
+      "mse": 0.010524,
+      "deltaE": 5.983,
+      "regions": {
+        "topbar": {
+          "ssim": 0.3046,
+          "deltaE": 4.248
+        },
+        "sidebar": {
+          "ssim": 0.3594,
+          "deltaE": 6.832
+        },
+        "statusbar": {
+          "ssim": 0.3938,
+          "deltaE": 2.931
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": false,
+      "state": "QUARANTINE",
+      "reason": "骨架 SSIM 0.332<0.9 或 MSE 0.0105>0.01 或 ΔE 5.98>3",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "home",
+      "ssim": 0.0827,
+      "mse": 0.152023,
+      "deltaE": 62.49,
+      "regions": {
+        "topbar": {
+          "ssim": 0.0461,
+          "deltaE": 91.652
+        },
+        "sidebar": {
+          "ssim": 1.0,
+          "deltaE": 0.0
+        },
+        "statusbar": {
+          "ssim": 1.0,
+          "deltaE": 0.0
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": false,
+      "state": "QUARANTINE",
+      "reason": "骨架 SSIM 0.083<0.9 或 MSE 0.1520>0.01 或 ΔE 62.49>3",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-dashboard",
+      "ssim": 0.9433,
+      "mse": 0.020914,
+      "deltaE": 5.606,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8692,
+          "deltaE": 8.943
+        },
+        "sidebar": {
+          "ssim": 0.1772,
+          "deltaE": 4.491
+        },
+        "statusbar": {
+          "ssim": 0.8853,
+          "deltaE": 5.987
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-alerts",
+      "ssim": 0.953,
+      "mse": 0.017384,
+      "deltaE": 5.068,
+      "regions": {
+        "topbar": {
+          "ssim": 0.877,
+          "deltaE": 8.679
+        },
+        "sidebar": {
+          "ssim": 0.1941,
+          "deltaE": 4.39
+        },
+        "statusbar": {
+          "ssim": 0.9916,
+          "deltaE": 2.254
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-risk",
+      "ssim": 0.9538,
+      "mse": 0.017028,
+      "deltaE": 4.838,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8774,
+          "deltaE": 8.711
+        },
+        "sidebar": {
+          "ssim": 0.2023,
+          "deltaE": 4.361
+        },
+        "statusbar": {
+          "ssim": 0.9952,
+          "deltaE": 0.571
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-rooms",
+      "ssim": 0.9488,
+      "mse": 0.018878,
+      "deltaE": 5.369,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8756,
+          "deltaE": 8.736
+        },
+        "sidebar": {
+          "ssim": 0.1957,
+          "deltaE": 4.391
+        },
+        "statusbar": {
+          "ssim": 0.9344,
+          "deltaE": 4.964
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-devices",
+      "ssim": 0.9536,
+      "mse": 0.017152,
+      "deltaE": 4.896,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8782,
+          "deltaE": 8.616
+        },
+        "sidebar": {
+          "ssim": 0.2019,
+          "deltaE": 4.364
+        },
+        "statusbar": {
+          "ssim": 0.9898,
+          "deltaE": 1.267
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-health",
+      "ssim": 0.9501,
+      "mse": 0.018434,
+      "deltaE": 5.277,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8738,
+          "deltaE": 8.781
+        },
+        "sidebar": {
+          "ssim": 0.1963,
+          "deltaE": 4.358
+        },
+        "statusbar": {
+          "ssim": 0.9562,
+          "deltaE": 4.154
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-analysis",
+      "ssim": 0.9472,
+      "mse": 0.019486,
+      "deltaE": 5.395,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8787,
+          "deltaE": 8.588
+        },
+        "sidebar": {
+          "ssim": 0.1769,
+          "deltaE": 4.492
+        },
+        "statusbar": {
+          "ssim": 0.9108,
+          "deltaE": 5.027
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-services",
+      "ssim": 0.9496,
+      "mse": 0.018628,
+      "deltaE": 5.235,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8768,
+          "deltaE": 8.641
+        },
+        "sidebar": {
+          "ssim": 0.2038,
+          "deltaE": 4.367
+        },
+        "statusbar": {
+          "ssim": 0.9372,
+          "deltaE": 3.907
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    },
+    {
+      "pageId": "admin-settings",
+      "ssim": 0.953,
+      "mse": 0.017371,
+      "deltaE": 4.78,
+      "regions": {
+        "topbar": {
+          "ssim": 0.8763,
+          "deltaE": 8.688
+        },
+        "sidebar": {
+          "ssim": 0.1774,
+          "deltaE": 4.446
+        },
+        "statusbar": {
+          "ssim": 0.9984,
+          "deltaE": 0.236
+        }
+      },
+      "loadOk": true,
+      "runtimeErrors": 0,
+      "pass": true,
+      "state": "PASS",
+      "reason": "",
+      "metricScope": "UI骨架区(导航/顶栏/卡片边框)，内容区不参与"
+    }
+  ],
+  "summary": {
+    "total": 12,
+    "pass": 9,
+    "fail": 3
+  },
+  "gates": {
+    "globalSSIM": {
+      "val": 0.7485,
+      "min": 0.9,
+      "pass": false
+    },
+    "worstPageSSIM": {
+      "val": 0.0153,
+      "min": 0.85,
+      "pass": false
+    },
+    "tokenUsage": {
+      "val": 1.0,
+      "min": 1.0,
+      "pass": true
+    },
+    "quarantinedPages": {
+      "val": 3,
+      "max": 0,
+      "pass": false
+    },
+    "statesCoverage": {
+      "val": 5,
+      "target": 5,
+      "pass": true,
+      "note": "12 页 × 6 态截图全部生成"
+    }
+  },
+  "globalPass": false,
+  "quarantine": [
+    {
+      "pageId": "twin3d",
+      "reason": "骨架 SSIM 0.015<0.9 或 MSE 0.7314>0.01 或 ΔE 88.04>3"
+    },
+    {
+      "pageId": "lab",
+      "reason": "骨架 SSIM 0.332<0.9 或 MSE 0.0105>0.01 或 ΔE 5.98>3"
+    },
+    {
+      "pageId": "home",
+      "reason": "骨架 SSIM 0.083<0.9 或 MSE 0.1520>0.01 或 ΔE 62.49>3"
+    }
+  ],
+  "generatedAt": "2026-12-11T15:39:19.009647"
+}

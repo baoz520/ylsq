@@ -1,0 +1,73 @@
+{
+  "contract_id": "GC-ST100-001",
+  "stage": "A1",
+  "baseline_label": "[AI自建基准]",
+  "object": {
+    "id": "ST-100",
+    "name": "智能床头终端外壳",
+    "purpose": "护理床床头安装，集成显示屏、呼叫按钮、线缆接口",
+    "material": "ABS 注塑",
+    "material_source": "[默认值]"
+  },
+  "units": "mm",
+  "coordinate_system": "原点位于包围盒中心；X 向右，Y 向上，Z 向后（前面板 z=-16）",
+  "key_dimensions": [
+    { "id": "D-W", "name": "总宽", "nominal": 160, "tol": 0.1, "tol_source": "[默认值]" },
+    { "id": "D-H", "name": "总高", "nominal": 100, "tol": 0.1, "tol_source": "[默认值]" },
+    { "id": "D-D", "name": "总深", "nominal": 32, "tol": 0.1, "tol_source": "[默认值]" },
+    { "id": "D-T", "name": "名义壁厚", "nominal": 2.5, "tol": 0.1, "tol_source": "[默认值]" },
+    { "id": "D-C", "name": "外角倒角 C（四角 45° 切角）", "nominal": 1.0, "tol": 0.1, "tol_source": "[默认值]" }
+  ],
+  "wall_thickness": {
+    "min": 2.0,
+    "source": "[默认值]",
+    "basis": "ABS 注塑件推荐最小壁厚，取 80% 名义壁厚并向下取整"
+  },
+  "holes": [
+    { "id": "MNT-1", "shape": "circle", "diameter": 4.5, "type": "through", "cx": -68, "cy": 38, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "MNT-2", "shape": "circle", "diameter": 4.5, "type": "through", "cx": 68, "cy": 38, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "MNT-3", "shape": "circle", "diameter": 4.5, "type": "through", "cx": -68, "cy": -38, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "MNT-4", "shape": "circle", "diameter": 4.5, "type": "through", "cx": 68, "cy": -38, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "DSP-1", "shape": "rect", "width": 90, "height": 44, "type": "through", "cx": 0, "cy": 12, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "BTN-1", "shape": "circle", "diameter": 12, "type": "through", "cx": -52, "cy": -26, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "BTN-2", "shape": "circle", "diameter": 12, "type": "through", "cx": 0, "cy": -26, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "BTN-3", "shape": "circle", "diameter": 12, "type": "through", "cx": 52, "cy": -26, "depth": 2.5, "face": "front", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "CBL-1", "shape": "rect", "width": 18, "height": 10, "type": "through", "cx": 0, "cy": -30, "depth": 2.5, "face": "back", "tol_pos": 0.1, "tol_dim": 0.1, "source": "[推导值]" },
+    { "id": "BLD-1", "shape": "circle", "diameter": 8, "type": "blind", "cx": 40, "cy": 0, "depth": 8, "z_open": 5.5, "z_bottom": 13.5, "face": "internal_back", "tol_pos": 0.1, "tol_dim": 0.1, "tol_depth": 0.1, "source": "[推导值]" }
+  ],
+  "must_retain_features": [
+    "四角 C1 倒角（外轮廓八边形）",
+    "4 × Ø4.5 安装通孔",
+    "90 × 44 显示开窗",
+    "3 × Ø12 按钮通孔",
+    "18 × 10 线缆出口通孔",
+    "Ø8 × 深 8 盲孔柱（内背面）",
+    "最小壁厚 2.0",
+    "面板/背板和四侧墙分体无干涉"
+  ],
+  "acceptance_metrics": {
+    "bbox_tol_mm": 0.1,
+    "hole_dim_tol_mm": 0.1,
+    "hole_pos_tol_mm": 0.1,
+    "wall_min_mm": 2.0,
+    "normal_consistency_min_mean_abs_cos": 0.85,
+    "chamfer_mean_max_normalized": 0.005,
+    "hd95_max_normalized": 0.01,
+    "chamfer_normalization": "除以最大外形尺寸 160mm",
+    "min_hole_clearance_mm": 2.0,
+    "max_interference_volume_mm3": 0
+  },
+  "performance_budget": {
+    "faces_max": 150000,
+    "vram_max_mb": 256,
+    "load_ms_max": 3000,
+    "min_fps": 30,
+    "source": "[默认值]"
+  },
+  "target_environment": {
+    "browser": "Chrome 最新版",
+    "viewport": "1440x900",
+    "mobile_viewport": "390x844",
+    "source": "[默认值]"
+  }
+}

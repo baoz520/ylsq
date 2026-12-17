@@ -1,0 +1,14 @@
+[
+  {
+    "pageId": "twin3d",
+    "reason": "骨架 SSIM 0.015<0.9 或 MSE 0.7314>0.01 或 ΔE 88.04>3"
+  },
+  {
+    "pageId": "lab",
+    "reason": "骨架 SSIM 0.332<0.9 或 MSE 0.0105>0.01 或 ΔE 5.98>3"
+  },
+  {
+    "pageId": "home",
+    "reason": "骨架 SSIM 0.083<0.9 或 MSE 0.1520>0.01 或 ΔE 62.49>3"
+  }
+]

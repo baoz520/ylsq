@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#111827" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%236366f1'/%3E%3Ctext x='16' y='23' font-size='18' font-weight='700' text-anchor='middle' fill='white' font-family='system-ui'%3E馨%3C/text%3E%3C/svg%3E" />
+<title>独居家庭 · 2D 空间管理 · 馨福颐养</title>
+<style>
+  :root{
+    --ink:#111827; --muted:#6b7280; --mist:#f9fafb; --card:#ffffff;
+    --indigo:#6366f1; --pos:#10b981; --neg:#ef4444; --warn:#f59e0b;
+    --border:#f3f4f6; --border-strong:#e5e7eb;
+    --shadow:0 1px 2px rgba(17,24,39,.06);
+    --shadow-hover:0 4px 12px rgba(17,24,39,.08);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--mist); color:var(--ink);
+    font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:28px 24px 48px;}
+  header.top{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap;}
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .logo{
+    width:44px; height:44px; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(135deg,#6366f1,#8b5cf6); color:#fff; font-weight:700; font-size:18px;
+    box-shadow:0 6px 16px rgba(99,102,241,.35);
+  }
+  h1{font-size:20px; margin:0; letter-spacing:-.01em;}
+  .sub{color:var(--muted); font-size:12.5px; margin-top:2px;}
+  .status-pill{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 14px; border-radius:999px;
+    background:var(--card); border:1px solid var(--border); font-size:12.5px; color:var(--muted);
+    box-shadow:var(--shadow);
+  }
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--pos); box-shadow:0 0 0 3px rgba(16,185,129,.15);}
+  .dot.alarm{background:var(--neg); box-shadow:0 0 0 3px rgba(239,68,68,.18); animation:pulse 1.4s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  .layout{display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; align-items:start;}
+  @media (max-width:900px){.layout{grid-template-columns:1fr;}}
+
+  .card{background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);}
+  .card-head{padding:16px 18px 0;}
+  .card-head h2{font-size:14px; margin:0 0 2px;}
+  .card-head p{font-size:12px; color:var(--muted); margin:0;}
+  .plan{padding:12px 14px 16px;}
+  svg.floor{width:100%; height:auto; display:block; border-radius:12px; background:#fbfbfd;}
+
+  /* SVG 元素 */
+  .room{fill:#eef2ff; stroke:#c7d2fe; stroke-width:1.5; rx:10;}
+  .room-label{fill:#4f46e5; font-size:14px; font-weight:600; font-family:inherit;}
+  .room-area{fill:#9ca3af; font-size:10.5px; font-family:inherit;}
+  .wall{stroke:#111827; stroke-width:3; stroke-linecap:round;}
+  .furn{fill:#e5e7eb; stroke:#d1d5db; stroke-width:1; rx:4;}
+  .sensor{cursor:pointer;}
+  .sensor circle.core{stroke:#fff; stroke-width:2;}
+  .sensor text{font-size:10px; font-family:inherit; fill:#374151; font-weight:600;}
+  .sensor:hover circle.halo{opacity:.35;}
+  .alarm-ring{fill:none; stroke:#ef4444; stroke-width:2; opacity:.2; animation:pulse 1.4s infinite;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:10px 16px; padding:4px 2px 14px;}
+  .legend span{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:var(--muted);}
+  .lg{width:10px; height:10px; border-radius:3px; display:inline-block;}
+
+  aside.panel{padding:16px 18px;}
+  aside.panel h2{font-size:14px; margin:0 0 12px;}
+  .sensor-list{display:flex; flex-direction:column; gap:8px;}
+  .sensor-row{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px;
+    border:1px solid var(--border); background:#fff; cursor:pointer; transition:.15s;
+  }
+  .sensor-row:hover{border-color:var(--border-strong); box-shadow:var(--shadow-hover);}
+  .sensor-row.active{border-color:#c7d2fe; background:#f5f5ff;}
+  .s-icon{width:30px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:15px; flex:0 0 auto;}
+  .s-main{flex:1; min-width:0;}
+  .s-main strong{display:block; font-size:12.5px;}
+  .s-main span{font-size:11px; color:var(--muted);}
+  .chip{font-size:10.5px; padding:2px 8px; border-radius:999px; font-weight:600; white-space:nowrap;}
+  .chip.ok{color:#059669; background:rgba(16,185,129,.12);}
+  .chip.off{color:#dc2626; background:rgba(239,68,68,.12);}
+  .chip.warn{color:#d97706; background:rgba(245,158,11,.14);}
+
+  .alert-card{margin-top:14px; border-radius:12px; padding:12px 14px; border:1px solid rgba(239,68,68,.25); background:rgba(239,68,68,.06);}
+  .alert-card h3{font-size:12.5px; margin:0 0 4px; color:#b91c1c;}
+  .alert-card p{font-size:11.5px; margin:0; color:#7f1d1d; line-height:1.5;}
+  .foot{margin-top:18px; font-size:11px; color:var(--muted); text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">馨</div>
+      <div>
+        <h1>独居家庭 · 2D 空间管理</h1>
+        <div class="sub">张老先生 · 云栖小区 3 栋 2 单元 501 · 授权家属：张女士</div>
+      </div>
+    </div>
+    <span class="status-pill" id="statusPill"><i class="dot alarm"></i>1 条告警待处理</span>
+  </header>
+
+  <div class="layout">
+    <section class="card">
+      <div class="card-head">
+        <h2>户型图与传感器点位</h2>
+        <p>仅定位到已配置的房间或传感器区域，不做实时精确坐标追踪</p>
+      </div>
+      <div class="plan">
+        <div class="legend">
+          <span><i class="lg" style="background:#10b981"></i>在线</span>
+          <span><i class="lg" style="background:#ef4444"></i>告警</span>
+          <span><i class="lg" style="background:#9ca3af"></i>离线</span>
+        </div>
+        <svg class="floor" viewBox="0 0 720 470" role="img" aria-label="独居家庭户型图，含客厅、卧室、厨房、卫生间及各传感器点位">
+          <!-- 外墙 -->
+          <rect x="40" y="30" width="640" height="410" rx="14" fill="#ffffff" stroke="#111827" stroke-width="3"/>
+
+          <!-- 卧室 -->
+          <rect class="room" x="52" y="42" width="300" height="190"/>
+          <text class="room-label" x="72" y="72">卧室</text>
+          <text class="room-area" x="72" y="90">18.6 ㎡</text>
+          <rect class="furn" x="70" y="150" width="120" height="64"/><!-- 床 -->
+
+          <!-- 卫生间 -->
+          <rect class="room" x="360" y="42" width="150" height="120" style="fill:#ecfeff;stroke:#a5f3fc"/>
+          <text class="room-label" x="380" y="72" style="fill:#0891b2">卫生间</text>
+          <text class="room-area" x="380" y="90">6.2 ㎡</text>
+
+          <!-- 厨房 -->
+          <rect class="room" x="518" y="42" width="150" height="120" style="fill:#fff7ed;stroke:#fed7aa"/>
+          <text class="room-label" x="538" y="72" style="fill:#c2410c">厨房</text>
+          <text class="room-area" x="538" y="90">7.4 ㎡</text>
+
+          <!-- 客厅 -->
+          <rect class="room" x="52" y="240" width="470" height="188" style="fill:#eef2ff"/>
+          <text class="room-label" x="72" y="270">客厅</text>
+          <text class="room-area" x="72" y="288">26.0 ㎡</text>
+          <rect class="furn" x="90" y="330" width="150" height="60"/><!-- 沙发 -->
+          <rect class="furn" x="300" y="340" width="80" height="50"/><!-- 茶几 -->
+
+          <!-- 走廊/入口 -->
+          <rect class="room" x="518" y="180" width="150" height="248" style="fill:#f5f3ff;stroke:#ddd6fe"/>
+          <text class="room-label" x="538" y="210" style="fill:#7c3aed">玄关</text>
+
+          <!-- 隔墙 -->
+          <line class="wall" x1="360" y1="42" x2="360" y2="232"/>
+          <line class="wall" x1="52" y1="232" x2="360" y2="232"/>
+          <line class="wall" x1="518" y1="42" x2="518" y2="428"/>
+          <line class="wall" x1="360" y1="162" x2="518" y2="162"/>
+          <line class="wall" x1="518" y1="180" x2="518" y2="428"/>
+
+          <!-- ===== 传感器点位 ===== -->
+          <!-- 卧室：SOS 按钮 + 毫米波 -->
+          <g class="sensor" data-id="sos-bed">
+            <circle class="halo" cx="300" cy="110" r="16" fill="#ef4444" opacity="0"/>
+            <circle class="core" cx="300" cy="110" r="7" fill="#ef4444"/>
+            <text x="286" y="98">SOS</text>
+          </g>
+          <g class="sensor" data-id="mmwave">
+            <circle class="halo" cx="300" cy="200" r="15" fill="#10b981" opacity="0"/>
+            <circle class="core" cx="300" cy="200" r="6" fill="#10b981"/>
+            <text x="268" y="222">毫米波</text>
+          </g>
+
+          <!-- 厨房：烟感 + 燃气 -->
+          <g class="sensor" data-id="smoke">
+            <circle class="halo" cx="560" cy="80" r="15" fill="#f59e0b" opacity="0"/>
+            <circle class="core" cx="560" cy="80" r="6" fill="#f59e0b"/>
+            <text x="574" y="84">烟感</text>
+          </g>
+          <g class="sensor" data-id="gas">
+            <circle class="halo" cx="560" cy="132" r="15" fill="#ef4444" opacity="0"/>
+            <circle class="core" cx="560" cy="132" r="6" fill="#ef4444"/>
+            <text x="574" y="136">燃气</text>
+          </g>
+
+          <!-- 客厅：SOS + 摄像头 -->
+          <g class="sensor" data-id="sos-living">
+            <circle class="halo" cx="440" cy="300" r="16" fill="#ef4444" opacity="0"/>
+            <circle class="core" cx="440" cy="300" r="7" fill="#ef4444"/>
+            <text x="420" y="290">SOS</text>
+          </g>
+          <g class="sensor" data-id="camera">
+            <circle class="halo" cx="470" cy="270" r="15" fill="#10b981" opacity="0"/>
+            <circle class="core" cx="470" cy="270" r="6" fill="#10b981"/>
+            <text x="452" y="258">摄像头</text>
+          </g>
+
+          <!-- 玄关：门磁 -->
+          <g class="sensor" data-id="door">
+            <circle class="halo" cx="580" cy="400" r="15" fill="#9ca3af" opacity="0"/>
+            <circle class="core" cx="580" cy="400" r="6" fill="#9ca3af"/>
+            <text x="548" y="422">门磁</text>
+          </g>
+
+          <!-- 卫生间：SOS -->
+          <g class="sensor" data-id="sos-bath">
+            <circle class="halo" cx="470" cy="110" r="15" fill="#10b981" opacity="0"/>
+            <circle class="core" cx="470" cy="110" r="6" fill="#10b981"/>
+            <text x="432" y="100">SOS</text>
+          </g>
+
+          <!-- 告警高亮：厨房燃气 -->
+          <circle class="alarm-ring" cx="560" cy="132" r="20"/>
+        </svg>
+      </div>
+    </section>
+
+    <aside class="card panel">
+      <h2>传感器点位状态</h2>
+      <div class="sensor-list" id="sensorList"></div>
+      <div class="alert-card">
+        <h3>🔴 当前告警 · 厨房燃气浓度偏高</h3>
+        <p>燃气报警器于 14:32 触发，已通知家属张女士。社区值班人员已接单，处理中。</p>
+      </div>
+      <p class="sub" style="margin-top:14px">数据来源：演示数据 · 仅用于原型展示</p>
+    </aside>
+  </div>
+
+  <p class="foot">馨福颐养 · 独居家庭 2D 空间管理原型 · 定位仅到房间/传感器区域</p>
+</div>
+
+<script>
+  const SENSORS = [
+    { id:'smoke', name:'烟感探测器', room:'厨房', icon:'🔥', color:'#f59e0b', status:'ok', last:'12 秒前', note:'烟雾浓度正常' },
+    { id:'gas', name:'燃气报警器', room:'厨房', icon:'⚠️', color:'#ef4444', status:'warn', last:'8 秒前', note:'燃气浓度偏高，告警中' },
+    { id:'sos-bed', name:'紧急呼叫按钮', room:'卧室', icon:'🆘', color:'#ef4444', status:'ok', last:'—', note:'床头 SOS，可一键呼叫' },
+    { id:'sos-living', name:'紧急呼叫按钮', room:'客厅', icon:'🆘', color:'#ef4444', status:'ok', last:'—', note:'客厅 SOS 按钮' },
+    { id:'sos-bath', name:'紧急呼叫按钮', room:'卫生间', icon:'🆘', color:'#10b981', status:'ok', last:'—', note:'卫生间 SOS 按钮' },
+    { id:'mmwave', name:'毫米波雷达', room:'卧室', icon:'📡', color:'#10b981', status:'ok', last:'5 秒前', note:'睡眠/离床监测正常' },
+    { id:'camera', name:'摄像头', room:'客厅', icon:'📷', color:'#10b981', status:'ok', last:'3 秒前', note:'已授权，跌倒识别运行中' },
+    { id:'door', name:'门磁传感器', room:'玄关', icon:'🚪', color:'#9ca3af', status:'off', last:'2 小时前', note:'设备离线，最后上报 2 小时前' },
+  ];
+  const list = document.getElementById('sensorList');
+  const chipCls = { ok:'ok', off:'off', warn:'warn' };
+  const chipTxt = { ok:'在线', off:'离线', warn:'告警' };
+
+  SENSORS.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'sensor-row';
+    row.dataset.id = s.id;
+    row.innerHTML = `
+      <div class="s-icon" style="background:${s.color}1a;color:${s.color}">${s.icon}</div>
+      <div class="s-main">
+        <strong>${s.name}</strong>
+        <span>${s.room} · ${s.last}</span>
+      </div>
+      <span class="chip ${chipCls[s.status]}">${chipTxt[s.status]}</span>`;
+    row.addEventListener('click', () => highlight(s.id));
+    list.appendChild(row);
+  });
+
+  function highlight(id) {
+    document.querySelectorAll('.sensor-row').forEach(r => r.classList.toggle('active', r.dataset.id === id));
+    document.querySelectorAll('.sensor').forEach(g => {
+      const halo = g.querySelector('.halo');
+      if (halo) halo.setAttribute('opacity', g.dataset.id === id ? '0.35' : '0');
+    });
+  }
+  // 图与列表双向联动
+  document.querySelectorAll('.sensor').forEach(g => {
+    g.addEventListener('click', () => highlight(g.dataset.id));
+  });
+</script>
+</body>
+</html>

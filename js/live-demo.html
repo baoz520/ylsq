@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>现场敲代码建模演示台</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Microsoft YaHei", sans-serif; background:#0f172a; color:#e2e8f0; height:100vh; display:flex; }
+  #panel { width:460px; padding:14px; display:flex; flex-direction:column; gap:10px; background:#111827; border-right:1px solid #1f2937; }
+  h1 { font-size:16px; margin:0; color:#a5b4fc; }
+  .tip { font-size:12px; color:#94a3b8; line-height:1.5; }
+  textarea { flex:1; width:100%; resize:none; background:#0b1220; color:#e2e8f0; border:1px solid #334155; border-radius:8px; padding:10px; font:13px/1.5 Consolas, monospace; }
+  .row { display:flex; gap:8px; }
+  button { flex:1; padding:8px; border:0; border-radius:6px; background:#4f46e5; color:#fff; cursor:pointer; }
+  button.alt { background:#334155; }
+  #status { font-size:12px; color:#86efac; min-height:18px; }
+  #stage { flex:1; position:relative; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>现场敲代码建模演示台</h1>
+  <div class="tip">在左侧输入/修改 Three.js 建模代码，点“运行建模代码”即可在右侧看到结果。<br>可用变量：THREE / scene / demoGroup / camera / renderer。</div>
+  <textarea id="code"></textarea>
+  <div class="row">
+    <button id="run">运行建模代码</button>
+    <button id="clear" class="alt">清空模型</button>
+  </div>
+  <div class="row">
+    <button id="ex1" class="alt">示例1 楼栋</button>
+    <button id="ex2" class="alt">示例2 参数</button>
+    <button id="ex3" class="alt">示例3 标记</button>
+  </div>
+  <div id="status">就绪</div>
+</div>
+<div id="stage"></div>
+<script type="module" src="/live-demo.js"></script>
+</body>
+</html>

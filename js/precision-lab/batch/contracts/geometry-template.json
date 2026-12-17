@@ -1,0 +1,52 @@
+{
+  "templateId": "UNIFIED-GEO-CONTRACT-v1",
+  "disclosure": "[默认值] 公差/壁厚/预算；[推导值] 几何类别分级；[AI自建基准] 自一致性解析基准。统一模板按资产类别分组套用，避免逐模型重写。",
+  "units": "mm (DEV) / m (SITE,BLDG)",
+  "defaultTolerance_mm": 0.1,
+  "categories": {
+    "SITE": {
+      "surfaceClasses": ["PlaneGeometry", "BoxGeometry", "RingGeometry", "CylinderGeometry"],
+      "curvedClasses": ["SphereGeometry", "IcosahedronGeometry", "ConeGeometry", "CapsuleGeometry", "CircleGeometry"],
+      "thicknessFloor_m": 0.02,
+      "note": "场地类：硬质铺装/棱柱用严门禁；曲面近似（树冠/花球/人物）按低面数离散化放宽",
+      "curvedChamferMax": 0.02,
+      "curvedHD95Max": 0.04
+    },
+    "BLDG": {
+      "criticalClasses": ["BoxGeometry"],
+      "toleranceRatio": 0.002,
+      "thicknessFloor_m": 0.08,
+      "note": "楼栋类：程序化盒体，几何精确，严门禁",
+      "chamferMax": 0.005,
+      "hd95Max": 0.01
+    },
+    "DEVICE": {
+      "tolerance_mm": 0.1,
+      "wallThicknessMin_mm": 2.5,
+      "chamferMax": 0.005,
+      "hd95Max": 0.01,
+      "note": "设备终端类：沿用 ST-100 单体严格契约与孔位参数"
+    }
+  },
+  "globalBudget": {
+    "maxTriangles": 150000,
+    "maxVRAM_MB": 256,
+    "maxLoadMs": 3000,
+    "minNormalConsistency": 0.85,
+    "maxOverBudgetAssets": 0
+  },
+  "singleModelGate": {
+    "chamferMax": 0.005,
+    "hd95Max": 0.01,
+    "normalConsistencyMin": 0.85,
+    "dimensionToleranceRespect": true,
+    "wallThicknessRespect": true,
+    "holePositionRespect": true
+  },
+  "postProcess": {
+    "normalFlipCheck": true,
+    "redundantFaceCleanup": true,
+    "simplifyToBudget": true,
+    "uvBake": true
+  }
+}

@@ -1,0 +1,8 @@
+nitek/XPT2046_Bitbang_Slim@^2.0.0
+esphome/ESP32-audioI2S@2.0.6
+gilmaimon/ArduinoWebsockets@^0.5.3
+bblanchon/ArduinoJson@^6.21.4
+fbiego/CST816S@^1.1.1
+lvgl/lvgl@^8.3.9
+plageoj/UrlEncode@^1.0.1
+bodmer/TFT_eSPI@2.5.0

@@ -1,0 +1,102 @@
+{
+  "stage": "B-capture",
+  "pages": [
+    {
+      "id": "twin3d",
+      "url": "http://127.0.0.1:5174/",
+      "loadOk": true,
+      "loadMs": 4155,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "lab",
+      "url": "http://127.0.0.1:5174/precision-lab/index.html",
+      "loadOk": true,
+      "loadMs": 2262,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "home",
+      "url": "http://127.0.0.1:5175/home.html",
+      "loadOk": true,
+      "loadMs": 2286,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-dashboard",
+      "url": "http://127.0.0.1:5175/index.html#/dashboard",
+      "loadOk": true,
+      "loadMs": 2293,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-alerts",
+      "url": "http://127.0.0.1:5175/index.html#/alerts",
+      "loadOk": true,
+      "loadMs": 2298,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-risk",
+      "url": "http://127.0.0.1:5175/index.html#/risk",
+      "loadOk": true,
+      "loadMs": 2290,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-rooms",
+      "url": "http://127.0.0.1:5175/index.html#/rooms",
+      "loadOk": true,
+      "loadMs": 2293,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-devices",
+      "url": "http://127.0.0.1:5175/index.html#/devices",
+      "loadOk": true,
+      "loadMs": 2287,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-health",
+      "url": "http://127.0.0.1:5175/index.html#/health",
+      "loadOk": true,
+      "loadMs": 2291,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-analysis",
+      "url": "http://127.0.0.1:5175/index.html#/analysis",
+      "loadOk": true,
+      "loadMs": 2291,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-services",
+      "url": "http://127.0.0.1:5175/index.html#/services",
+      "loadOk": true,
+      "loadMs": 2291,
+      "errors": 0,
+      "errorMessages": []
+    },
+    {
+      "id": "admin-settings",
+      "url": "http://127.0.0.1:5175/index.html#/settings",
+      "loadOk": true,
+      "loadMs": 2301,
+      "errors": 0,
+      "errorMessages": []
+    }
+  ],
+  "generatedAt": "2026-12-11T07:39:15.023Z"
+}
