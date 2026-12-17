@@ -12,6 +12,8 @@
 # --- 鉴权密钥与数据库（公开仓库严禁提交） ---
 js/backend/data/.auth_secret
 js/backend/data/ylsq.db
+js/backend/data/ylsq.db-shm
+js/backend/data/ylsq.db-wal
 dual/data/admin.db
 dual/data/twin.db
 
