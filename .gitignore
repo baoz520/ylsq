@@ -14,6 +14,7 @@ js/backend/data/.auth_secret
 js/backend/data/ylsq.db
 js/backend/data/ylsq.db-shm
 js/backend/data/ylsq.db-wal
+js/backend/data/outbound.json
 dual/data/admin.db
 dual/data/twin.db
 
@@ -22,3 +23,8 @@ dual/data/twin.db
 
 # --- 嵌套 git 元数据 ---
 **/.git/
+
+# --- 大体积验收截图与调试输出（不入库，保留脚本与报告） ---
+js/precision-lab/realism/*.png
+js/precision-lab/realism/*.miora
+js/precision-lab/realism/*.err

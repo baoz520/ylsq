@@ -1,0 +1,140 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "0a · 停止双系统",
+      "detail": "用 dual/scripts/stop.py 按 pids.json 精确停止 5100/5101/5102。",
+      "type": "process",
+      "command": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "args": ["D:\\ylsq\\dual\\scripts\\stop.py"],
+      "options": { "cwd": "D:\\ylsq\\dual" },
+      "problemMatcher": []
+    },
+    {
+      "label": "0b · 按端口清理",
+      "detail": "按端口精确结束 5000/5174/5175/8888/5100/5101/5102 上的监听进程，不误杀其他程序。",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "foreach($p in 5000,5174,5175,8888,5100,5101,5102){ Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "0 · 清理端口 / 停止服务",
+      "detail": "先停双系统，再按端口清理全部服务。",
+      "dependsOn": ["0a · 停止双系统", "0b · 按端口清理"],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "1 · 后端 Flask + TCP (5000/8888)",
+      "detail": "业务 API 5000 + 设备 TCP 接入 8888，同一个进程。",
+      "type": "process",
+      "command": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "args": ["-u", "app.py"],
+      "options": {
+        "cwd": "D:\\ylsq\\js\\backend",
+        "env": {
+          "ADMIN_INITIAL_PASSWORD": "12345",
+          "TWIN_INITIAL_PASSWORD": "12345"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "ylsq", "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "2 · 数字孪生前端 (5174)",
+      "detail": "用项目自带便携 Node 直接跑 Vite，不依赖系统 npm/PATH。",
+      "type": "process",
+      "command": "D:\\ylsq\\js\\.tools\\node\\node.exe",
+      "args": [
+        "D:\\ylsq\\js\\node_modules\\vite\\bin\\vite.js",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "5174"
+      ],
+      "options": { "cwd": "D:\\ylsq\\js" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "ylsq", "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "3 · 运营后台 (5175)",
+      "detail": "零依赖静态站，API 指向 5000。",
+      "type": "process",
+      "command": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "args": ["-u", "-m", "http.server", "5175", "--bind", "0.0.0.0"],
+      "options": { "cwd": "D:\\ylsq\\web" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "ylsq", "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "4 · Mock 数据发送器",
+      "detail": "对应 demo.cmd mock：每 3 秒推送告警和呼叫模拟数据。需先启动后端 5000。",
+      "type": "process",
+      "command": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "args": ["../scripts/send-mock-data.py", "--alerts", "--calls", "--interval", "3"],
+      "options": { "cwd": "D:\\ylsq\\js\\backend" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "group": "ylsq", "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "5 · 双系统 (5100/5101/5102)",
+      "detail": "对应 demo.cmd dual：网关 5100 + 后台 5101 + 孪生 5102，由 launch.py 拉起并做健康检查。",
+      "type": "process",
+      "command": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "args": ["D:\\ylsq\\dual\\scripts\\launch.py"],
+      "options": {
+        "cwd": "D:\\ylsq\\dual",
+        "env": {
+          "ADMIN_INITIAL_PASSWORD": "12345",
+          "TWIN_INITIAL_PASSWORD": "12345"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": { "group": "ylsq", "panel": "dedicated", "reveal": "always" }
+    },
+    {
+      "label": "6 · 打开演示页面",
+      "detail": "建模展示页 + 数字孪生 + 运营后台（对应 demo.cmd 自动打开的页面）。",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "Start-Process 'http://127.0.0.1:5174/live-demo.html'; Start-Process 'http://127.0.0.1:5174/'; Start-Process 'http://127.0.0.1:5175/'"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "★ 一键启动全部服务",
+      "detail": "并行启动后端、数字孪生、运营后台。若之前有残留进程，先跑「0 · 清理端口 / 停止服务」。",
+      "dependsOn": [
+        "1 · 后端 Flask + TCP (5000/8888)",
+        "2 · 数字孪生前端 (5174)",
+        "3 · 运营后台 (5175)"
+      ],
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "★ 演示模式 all（含 mock + 双系统）",
+      "detail": "对应 demo.cmd all：基础三服务 + 双系统 + mock 数据，并打开演示页面。",
+      "dependsOn": [
+        "1 · 后端 Flask + TCP (5000/8888)",
+        "2 · 数字孪生前端 (5174)",
+        "3 · 运营后台 (5175)",
+        "5 · 双系统 (5100/5101/5102)",
+        "4 · Mock 数据发送器"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}

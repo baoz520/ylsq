@@ -24,9 +24,20 @@ const {
 
 const summary = computed(() => buildingSummary.find((b) => b.id === state.buildingId) || null)
 
-const careLoad = computed(() =>
-  Object.entries(kpi.careLoad).map(([name, value]) => ({ name, value, pct: Math.round((value / Math.max(1, kpi.residents)) * 100) })),
-)
+// 固定展示顺序（由低到高护理强度）：后端 REST(jsonify 会按键名排序) 与 WebSocket(保持插入顺序)
+// 返回的 careLoad 键顺序不一致，若直接 Object.entries，两次数据源交替覆盖时四行会反复换位跳动
+const CARE_ORDER = ['自理', '半自理', '全护理', '认知照护']
+const careLoad = computed(() => {
+  const load = kpi.careLoad || {}
+  const names = [
+    ...CARE_ORDER.filter((name) => name in load),
+    ...Object.keys(load).filter((name) => !CARE_ORDER.includes(name)),
+  ]
+  return names.map((name) => {
+    const value = load[name]
+    return { name, value, pct: Math.round((value / Math.max(1, kpi.residents)) * 100) }
+  })
+})
 
 const careColor = { 自理: '#4ade80', 半自理: '#fbbf24', 全护理: '#fb923c', 认知照护: '#818cf8' }
 const categoryLabel = { self: '可自理', dependent: '不可自理', public: '公共服务' }

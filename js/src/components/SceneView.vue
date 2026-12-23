@@ -5,6 +5,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildings, buildingSummary, campus, roomMap } from '../data/community'
 import { useTwin } from '../composables/useTwin'
 import { buildFloorDetail, createCommunity, getRoomColor, enhanceFloorDetail, enhanceRoomMaterial } from '../scene/communityScene'
+import { DebugInspector } from '../scene/core/DebugInspector.js'
+import { disposeCarResources } from '../scene/traffic/CarModel.js'
 
 const { state, selectedBuilding, floorRooms, alertRoomIds, deviceStatusByRoom, taskStatusByRoom, heatByRoom, reloadHeat, selectBuilding, selectFloorOf, selectRoom, clear, setLayer, openRoomView, refreshFromAPI, openAlerts } = useTwin()
 
@@ -16,6 +18,7 @@ const hoverLabelId = ref('')
 const hoverRoomId = ref('')
 
 let scene, camera, renderer, controls, world, raycaster, pointer, detailGroup
+let debugInspector = null
 let bgTexture = null
 let frameId = 0
 let observer
@@ -25,7 +28,30 @@ let interacted = false
 let lastHover = 0
 let labelTimer = 0
 let roomInfoTimer = 0
+let debugTimer = 0
 let disposed = false
+// 性能：阴影贴图降频刷新（平行光阴影不依赖视角相机，仅人物/车辆移动时需要更新）
+let shadowTimer = 0
+const SHADOW_INTERVAL = 1 / 12
+// 性能：高 DPI 屏幕自适应渲染分辨率（只降不升，最低降到 1x，避免画面发虚）
+let perfAccum = 0
+let perfFrames = 0
+let perfWarmup = 1.5
+let perfRatioIndex = 0
+let perfRatios = [1]
+// 标签投影用的宿主矩形缓存，避免每 50~120ms 触发一次强制回流
+let hostRect = null
+let hostRectAt = 0
+let labelSig = ''
+let roomInfoSig = ''
+function getHostRect() {
+  const now = performance.now()
+  if (!hostRect || now - hostRectAt > 1000) {
+    hostRect = host.value.getBoundingClientRect()
+    hostRectAt = now
+  }
+  return hostRect
+}
 let hoverGroup = null
 let hoverKey = ''
 let flying = false
@@ -424,6 +450,8 @@ function pick(clientX, clientY) {
       const fg = world?.entries.get(meta.id)?.floorGroups.find((f) => f.index === meta.floor)
       if (fg && fg.index > state.floor) continue
     }
+    // 调试模式下显示对象名称、父级链、世界/局部坐标与包围盒
+    if (debugInspector?.enabled) debugInspector.setHoverObject(hit.object, state)
     return meta
   }
   return null
@@ -516,6 +544,7 @@ function resize() {
   camera.aspect = w / h
   camera.updateProjectionMatrix()
   renderer.setSize(w, h, false)
+  hostRect = null
 }
 
 function updateLabels() {
@@ -524,7 +553,19 @@ function updateLabels() {
     labels.value = []
     return
   }
-  const rect = host.value.getBoundingClientRect()
+  const rect = getHostRect()
+  // 楼栋徽标（未闭环告警数 / 未完成任务数）每次刷新只聚合一遍，避免每个标签各扫一遍全量数据
+  const openByBuilding = {}
+  for (const a of state.alerts) {
+    if (a.status === '已闭环') continue
+    const bid = String(a.roomId || '').split('-')[0]
+    openByBuilding[bid] = (openByBuilding[bid] || 0) + 1
+  }
+  const taskByBuilding = {}
+  for (const [rid, st] of Object.entries(state.taskByRoom)) {
+    const bid = String(rid).split('-')[0]
+    taskByBuilding[bid] = (taskByBuilding[bid] || 0) + (st.overdue || 0) + (st.processing || 0) + (st.pending || 0)
+  }
   const list = []
   for (const item of world.labels) {
     const v = item.position.clone().project(camera)
@@ -534,18 +575,23 @@ function updateLabels() {
     if (x < 20 || y < 20 || x > rect.width - 20 || y > rect.height - 20) continue
     // 楼栋标签叠加 实时告警数 + 未完成护理任务数
     const bid = item.id
-    const openAlert = state.alerts.filter((a) => a.status !== '已闭环' && String(a.roomId).startsWith(`${bid}-`)).length
-    let activeTask = 0
-    for (const [rid, st] of Object.entries(state.taskByRoom)) {
-      if (String(rid).startsWith(`${bid}-`)) activeTask += (st.overdue || 0) + (st.processing || 0) + (st.pending || 0)
-    }
+    const openAlert = openByBuilding[bid] || 0
+    const activeTask = taskByBuilding[bid] || 0
     let summary = item.summary || ''
     const badges = []
     if (openAlert) badges.push(`⚠${openAlert}`)
     if (activeTask) badges.push(`任务${activeTask}`)
     if (badges.length) summary = `${summary} · ${badges.join(' ')}`
-    list.push({ id: item.id, name: item.name, short: item.short, summary, careCategory: item.careCategory, x: x + (item.labelOffsetX || 0), y })
+    list.push({
+      id: item.id, name: item.name, short: item.short, summary, careCategory: item.careCategory,
+      x: Math.round((x + (item.labelOffsetX || 0)) * 10) / 10,
+      y: Math.round(y * 10) / 10,
+    })
   }
+  // 位置/内容都没变时不写回响应式数据，避免每 120ms 触发一次 Vue 重渲染
+  const sig = list.map((l) => `${l.id}|${l.x}|${l.y}|${l.summary}`).join(';')
+  if (sig === labelSig) return
+  labelSig = sig
   labels.value = list
 }
 
@@ -582,25 +628,28 @@ function rebuildHeat() {
   world.root.add(heatGroup)
 }
 
-// 房间悬浮信息窗：楼层剖切视图下，为该层有告警/护理任务/离线设备的房间投影出信息卡
-const ROOM_INFO_MAX = 6
+// 房间标签：三级展示（默认精简 / 悬浮简要 / 点击详情），带屏幕碰撞避让
+const ROOM_INFO_MAX = 14
 function roomInfoPriority(info) {
   if (info.alerts.some((a) => a.level === '紧急')) return 0
   if (info.alerts.length) return 1
   if (info.tasks.some((t) => t.overdue)) return 2
   if (info.off) return 3
   if (info.tasks.some((t) => ['processing', 'dispatched', 'reviewing'].includes(t.status))) return 4
-  return 5
+  return info.count ? 5 : 6
 }
 
 function updateRoomInfo() {
   const b = selectedBuilding.value
   // 关闭开关 / 非楼层视图 / 指针按下（拖拽旋转中）→ 清空，避免拖影与杂乱
   if (!roomInfoOn.value || !b || !state.floor || pointerDown) {
-    if (roomInfoList.value.length) roomInfoList.value = []
+    if (roomInfoList.value.length) {
+      roomInfoList.value = []
+      roomInfoSig = ''
+    }
     return
   }
-  const rect = host.value.getBoundingClientRect()
+  const rect = getHostRect()
   const fy = (state.floor - 1) * campus.floorHeight
   const raw = []
   for (const r of floorRooms.value) {
@@ -609,7 +658,6 @@ function updateRoomInfo() {
       (t) => !['completed', 'done', 'closed'].includes(t.status),
     )
     const off = (state.deviceByRoom[r.id]?.offline) || 0
-    if (!openAlerts.length && !tasks.length && !off) continue
     const v = new THREE.Vector3(r.x, fy + 1.7, r.z).project(camera)
     if (v.z > 1) continue
     const x = (v.x * 0.5 + 0.5) * rect.width
@@ -618,16 +666,31 @@ function updateRoomInfo() {
     const res = r.residents || []
     const offDev = (state.deviceDetailByRoom[r.id] || []).find((d) => d.online === 'offline')
     raw.push({
-      id: r.id, number: r.number, alerts: openAlerts, tasks, off, x, y,
+      id: r.id, number: r.number, alerts: openAlerts, tasks, off,
+      x: THREE.MathUtils.clamp(x, 66, rect.width - 66),
+      y: THREE.MathUtils.clamp(y, 34, rect.height - 16),
+      count: res.length,
       resident: res.length ? `${res[0].name}${res.length > 1 ? ' 等' + res.length + '人' : ''}` : '',
       care: res.length ? res[0].care : '',
       offLast: offDev?.last_seen || '',
       live: !!r.telemetryLive,
     })
   }
-  // 按优先级排序并限流，避免同一层堆满窗户
+  // 屏幕空间碰撞避让：高优先级先占位，重叠标签直接隐藏（告警优先显示）
   raw.sort((a, b2) => roomInfoPriority(a) - roomInfoPriority(b2))
-  roomInfoList.value = raw.slice(0, ROOM_INFO_MAX)
+  const placed = []
+  const picked = []
+  for (const info of raw) {
+    if (picked.length >= ROOM_INFO_MAX) break
+    const clash = placed.some((p) => Math.abs(p.x - info.x) < 104 && Math.abs(p.y - info.y) < 30)
+    if (clash && !info.alerts.some((a) => a.level === '紧急')) continue
+    placed.push(info)
+    picked.push(info)
+  }
+  const sig = picked.map((c) => `${c.id}|${Math.round(c.x)}|${Math.round(c.y)}|${c.alerts.length}|${c.tasks.length}|${c.off}|${c.live ? 1 : 0}`).join(';')
+  if (sig === roomInfoSig) return
+  roomInfoSig = sig
+  roomInfoList.value = picked
 }
 
 // 淡入淡出：为楼层/屋顶克隆独立材质（避免共享材质连带变透明），再按进度调透明度
@@ -717,13 +780,24 @@ function animate() {
         fg.group.position.y += (targetY - fg.group.position.y) * Math.min(1, dt * 6)
         if (entry.__fadeReady) {
           const cur = fg._opacity == null ? 1 : fg._opacity
-          fg._opacity = cur + (targetOp - cur) * Math.min(1, dt * 5)
-          applyFade(fg.group, fg._opacity)
-          fg.group.visible = isSelected ? false : fg._opacity > 0.02
+          let next = cur + (targetOp - cur) * Math.min(1, dt * 5)
+          if (Math.abs(targetOp - next) < 0.004) next = targetOp
+          // 只有透明度真的变化时才遍历材质；渐隐/渐显收敛后跳过，避免每帧扫整栋楼上千个 mesh
+          if (next !== cur || fg._appliedOpacity === undefined) {
+            fg._opacity = next
+            applyFade(fg.group, next)
+            fg._appliedOpacity = next
+          }
+          fg.group.visible = isSelected ? false : next > 0.02
         } else {
           fg.group.visible = true
         }
       }
+      // V3.1.1：整栋级外观装饰（勒脚、入口门扇、门楣等）在楼层剖切时隐藏，
+      // 返回园区后恢复。原四根通高壁柱已在 realismDetails.js 中删除，
+      // 分层角柱由 facadeV3 挂在 FloorGroup 内，会随楼层一起隐藏/展开。
+      if (entry.exterior) entry.exterior.visible = !wantCut
+
       const n = entry.floorGroups.length
       const topHome = entry.height + (n - 1) * 1.4
       const roofTarget = active ? topHome : entry.height
@@ -731,30 +805,34 @@ function animate() {
       if (entry.__fadeReady) {
         const rcur = entry._opacity == null ? 1 : entry._opacity
         const rtgt = wantCut ? 0 : 1
-        entry._opacity = rcur + (rtgt - rcur) * Math.min(1, dt * 5)
-        applyFade(entry.roof, entry._opacity)
-        entry.roof.visible = entry._opacity > 0.02
+        let rnext = rcur + (rtgt - rcur) * Math.min(1, dt * 5)
+        if (Math.abs(rtgt - rnext) < 0.004) rnext = rtgt
+        if (rnext !== rcur || entry._appliedOpacity === undefined) {
+          entry._opacity = rnext
+          applyFade(entry.roof, rnext)
+          entry._appliedOpacity = rnext
+        }
+        entry.roof.visible = rnext > 0.02
       } else {
         entry.roof.visible = true
       }
     }
   }
 
-  // 小人活动：沿圆形路径缓缓行走 + 肢体摆动
-  if (world.walkers) {
-    for (const w of world.walkers) {
-      const s = w.spec
-      const angle = s.phase + clock.elapsedTime * s.speed * (s.dir > 0 ? 1 : -1)
-      w.g.position.set(s.cx + s.r * Math.cos(angle), 0, s.cz + s.r * Math.sin(angle))
-      const swing = Math.sin(clock.elapsedTime * (s.speed * 2.6)) * 0.8 * (s.dir > 0 ? 1 : -1)
-      const rig = w.person.userData
-      if (rig && rig.legs) {
-        rig.legs[0].rotation.x = swing
-        rig.legs[1].rotation.x = -swing
-        rig.arms[0].rotation.x = -swing
-        rig.arms[1].rotation.x = swing
-      }
-    }
+  // V3.1 生活场景：人物沿真实步道行走 + 关节动作（地面约束）
+  // V3.1.1：进入独立房间时隐藏室外装饰人物，退出后恢复（不重复创建/删除人物）
+  const inRoom = !!state.roomViewId
+  if (world.peopleSystem) {
+    world.peopleSystem.setVisible(!inRoom)
+    for (const r of world.seatedRoots || []) r.visible = !inRoom
+    world.peopleSystem.update(dt)
+  }
+
+  // V3.1.2 动态车辆：加入原有渲染循环，不新建 requestAnimationFrame；
+  // 进入独立室内场景后暂停室外车辆更新，返回园区恢复。
+  if (world.traffic) {
+    world.traffic.setEnabled(!inRoom)
+    world.traffic.update(dt)
   }
 
   // ── 楼层小车自动驾驶 ──
@@ -786,9 +864,15 @@ function animate() {
   }
 
   roomInfoTimer += dt
-  if (roomInfoTimer > 0.05) {
+  if (roomInfoTimer > 0.1) {
     roomInfoTimer = 0
     updateRoomInfo()
+  }
+
+  // 调试辅助线/面板低频刷新（仅开启时）
+  if (debugInspector?.enabled) {
+    debugTimer += dt
+    if (debugTimer > 0.6) { debugTimer = 0; debugInspector.refresh(state) }
   }
 
   // 风险图层：告警房间发光脉冲（闪烁）
@@ -799,6 +883,34 @@ function animate() {
         node.material.emissiveIntensity = pulse
       }
     })
+  }
+
+  // 阴影贴图降频更新：平行光阴影与视角相机无关，只在人物/车辆移动时需要刷新；
+  // 12Hz 刷新既看不出延迟，又把阴影 pass 的 draw call 摊薄到每帧的 1/2~1/4
+  shadowTimer += dt
+  if (shadowTimer >= SHADOW_INTERVAL || flying) {
+    shadowTimer = 0
+    renderer.shadowMap.needsUpdate = true
+  }
+
+  // 高 DPI 屏幕自适应分辨率：帧率持续偏低时逐级降低渲染像素比（最低 1x），保证操作流畅
+  if (perfRatios.length > 1) {
+    if (perfWarmup > 0) {
+      perfWarmup -= dt
+    } else {
+      perfAccum += dt
+      perfFrames++
+      if (perfAccum >= 1.2) {
+        const fps = perfFrames / perfAccum
+        perfAccum = 0
+        perfFrames = 0
+        if (fps < 40 && perfRatioIndex < perfRatios.length - 1) {
+          perfRatioIndex++
+          renderer.setPixelRatio(perfRatios[perfRatioIndex])
+          renderer.setSize(host.value.clientWidth, host.value.clientHeight, false)
+        }
+      }
+    }
   }
 
   renderer.render(scene, camera)
@@ -830,11 +942,17 @@ onMounted(() => {
   camera = new THREE.PerspectiveCamera(42, w / h, 1, 900)
   camera.position.set(140, 135, 175)
 
-  renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  const baseRatio = Math.min(window.devicePixelRatio || 1, 2)
+  perfRatios = [...new Set([baseRatio, 1.5, 1.25, 1].filter((r) => r <= baseRatio + 1e-6))].sort((a, b) => b - a)
+  perfRatioIndex = 0
+  renderer.setPixelRatio(perfRatios[0])
   renderer.setSize(w, h)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  // 阴影贴图改为按需刷新（animate 中 12Hz 触发一次），不再每帧重绘 7000+ 投影物体
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.08
   host.value.appendChild(renderer.domElement)
@@ -890,6 +1008,28 @@ onMounted(() => {
       ? `${s.floors}F · 入住 ${s.occupancy}%`
       : `${s.floors}F · ${s.rooms} 个空间`
   }
+
+  // V3.1.1 开发调试模式：仅 dev + ?debug=1 开启，默认关闭辅助线
+  debugInspector = new DebugInspector(scene, world, { camera, controls })
+  window.__YLSQ_DEBUG__ = {
+    renderer, scene, camera, controls,
+    enable: () => debugInspector?.enable(state),
+    disable: () => debugInspector?.disable(),
+    refresh: () => debugInspector?.refresh(state),
+    snapshot: () => debugInspector?.snapshot(state),
+    focus: (x, y, z, d) => debugInspector?.focus(x, y, z, d),
+    // V3.1.2 验收专用：在原有渲染循环之外同步推进车辆/人物若干秒（不新建 rAF 循环）
+    advance: (seconds) => {
+      const steps = Math.min(20000, Math.ceil((seconds || 0) / 0.05))
+      for (let i = 0; i < steps; i++) {
+        world.traffic?.update(0.05)
+        world.peopleSystem?.update(0.05)
+      }
+      return debugInspector?.snapshot(state)
+    },
+    inspector: debugInspector,
+  }
+  if (new URLSearchParams(location.search).get('debug') === '1') debugInspector.enable(state)
 
   raycaster = new THREE.Raycaster()
   pointer = new THREE.Vector2()
@@ -1043,6 +1183,20 @@ onBeforeUnmount(() => {
   bgTexture?.dispose()
   bgTexture = null
   controls?.dispose()
+  // V3.1.1：场景销毁时释放统一管理器，避免残留引用与重复显存占用
+  debugInspector?.dispose()
+  debugInspector = null
+  delete window.__YLSQ_DEBUG__
+  if (world) {
+    world.peopleSystem?.dispose()
+    world.traffic?.dispose()
+    world.vegetationGuard?.clear()
+    world.groundSystem?.dispose()
+    world.placement?.clear()
+    for (const m of world.structureManagers?.values() || []) m.dispose()
+    world = null
+  }
+  disposeCarResources()
   renderer?.dispose()
   renderer?.domElement.remove()
 })
@@ -1071,31 +1225,36 @@ onBeforeUnmount(() => {
       <button
         v-for="c in roomInfoList"
         :key="c.id"
-        class="room-info"
-        :class="{ dimmed: hoverRoomId && hoverRoomId !== c.id }"
+        class="room-info room-marker"
+        :class="{
+          dimmed: hoverRoomId && hoverRoomId !== c.id,
+          'is-alarm': c.alerts.some(a => a.level === '紧急'),
+          'is-warning': c.alerts.length > 0 && !c.alerts.some(a => a.level === '紧急'),
+          'is-offline': !c.alerts.length && c.off > 0,
+          'is-selected': state.roomId === c.id,
+          expanded: hoverRoomId === c.id,
+        }"
         :style="{ '--x': `${c.x}px`, '--y': `${c.y}px` }"
         @mouseenter="hoverRoomId = c.id"
         @mouseleave="hoverRoomId = ''"
         @click.stop="selectRoom(c.id)"
       >
         <div class="ri-head">
-          <span class="ri-num">{{ c.number }}</span>
+          <span class="room-marker__dot"></span>
+          <span class="ri-num room-marker__number">{{ c.number }}</span>
+          <span class="room-marker__count">{{ c.count }}人</span>
           <span class="ri-src" :class="{ real: c.live }" :title="c.live ? '真实数据' : '模拟数据'">{{ c.live ? '📡' : '💻' }}</span>
-          <span v-if="c.alerts.length" class="ri-badge alert">⚠ {{ c.alerts.length }}</span>
-          <span v-if="c.tasks.length" class="ri-badge task">{{ c.tasks.length }} 任务</span>
+          <span v-if="c.alerts.length" class="ri-badge alert">⚠{{ c.alerts.length }}</span>
         </div>
-        <div v-if="c.resident" class="ri-line res">
-          👤 {{ c.resident }}<em v-if="c.care"> · {{ c.care }}</em>
+        <div v-if="hoverRoomId === c.id" class="ri-detail">
+          <div v-if="c.resident" class="ri-line res">👤 {{ c.resident }}<em v-if="c.care"> · {{ c.care }}</em></div>
+          <div v-for="a in c.alerts.slice(0, 1)" :key="a.id" class="ri-line alert">{{ a.level === '紧急' ? '🔴' : '🟠' }} {{ a.type }}</div>
+          <div v-for="t in c.tasks.slice(0, 2)" :key="t.task_id" class="ri-line" :class="t.overdue ? 'overdue' : 'task'">
+            {{ t.overdue ? '⏰ 超时' : '•' }} {{ t.description || t.task_type }}<em v-if="t.assignee_name">· {{ t.assignee_name }}</em>
+          </div>
+          <div v-if="c.off" class="ri-line off">📴 {{ c.off }} 台设备离线<em v-if="c.offLast"> · 最后上报 {{ c.offLast.slice(11,19) || c.offLast }}</em></div>
+          <div class="ri-hint">点击查看完整详情</div>
         </div>
-        <div v-for="a in c.alerts.slice(0, 1)" :key="a.id" class="ri-line alert">
-          {{ a.level === '紧急' ? '🔴' : '🟠' }} {{ a.type }}
-        </div>
-        <div v-for="t in c.tasks.slice(0, 2)" :key="t.task_id" class="ri-line" :class="t.overdue ? 'overdue' : 'task'">
-          {{ t.overdue ? '⏰ 超时' : '•' }} {{ t.description || t.task_type }}
-          <em v-if="t.assignee_name">· {{ t.assignee_name }}</em>
-        </div>
-        <div v-if="c.tasks.length > 2" class="ri-more">+{{ c.tasks.length - 2 }} 项任务…</div>
-        <div v-if="c.off" class="ri-line off">📴 {{ c.off }} 台设备离线<em v-if="c.offLast"> · 最后上报 {{ c.offLast.slice(11,19) || c.offLast }}</em></div>
       </button>
     </TransitionGroup>
 

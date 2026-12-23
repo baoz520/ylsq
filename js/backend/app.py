@@ -94,6 +94,65 @@ FIRST_NAMES_F = ["秀英", "玉兰", "桂芳", "淑珍", "金凤", "秀兰", "�
 ROOMS = []
 ALERTS = []
 
+# ── 告警编号分配 ──
+# 内存告警列表重启后会清空，若编号从固定基数重新递增，会与 SQLite events 表里已有的
+# AL-xxxx 主键冲突（UNIQUE constraint failed），导致新告警无法落库。这里从「内存 + 数据库」
+# 已有编号的最大值继续递增，保证唯一。
+_alert_id_lock = threading.Lock()
+_alert_seq_floor = None
+
+
+def _next_alert_id():
+    global _alert_seq_floor
+    with _alert_id_lock:
+        if _alert_seq_floor is None:
+            floor = 2405  # 基线告警 AL-2400~2405 占用的编号
+            for a in ALERTS:
+                m = re.match(r"^AL-(\d+)$", str(a.get("id", "")))
+                if m:
+                    floor = max(floor, int(m.group(1)))
+            try:
+                for ev in get_events(limit=100000):
+                    m = re.match(r"^AL-(\d+)$", str(ev.get("event_id", "")))
+                    if m:
+                        floor = max(floor, int(m.group(1)))
+            except Exception as e:
+                print(f"[DB] 读取历史告警编号失败，按内存编号继续: {e}")
+            _alert_seq_floor = floor
+        used = {a.get("id") for a in ALERTS}
+        while True:
+            _alert_seq_floor += 1
+            aid = f"AL-{_alert_seq_floor}"
+            if aid not in used:
+                return aid
+
+# 真实设备遥测的保鲜期（秒）：超过该时长没有新推送，视为设备已断开，
+# 自动退回模拟抖动，避免"真实数据"标记永久冻结导致温度一直不动。
+TELEMETRY_FRESH_SECONDS = 90
+
+
+def _telemetry_is_fresh(room):
+    """房间是否在保鲜期内收到过真实设备遥测。"""
+    if not room.get("telemetryLive"):
+        return False
+    ts = room.get("telemetryUpdatedAt")
+    if not ts:
+        return False
+    try:
+        # 时间戳格式为 HH:MM:SS（本地时间）
+        h, m, s = (int(x) for x in ts.split(":"))
+        updated = h * 3600 + m * 60 + s
+        now = datetime.now()
+        current = now.hour * 3600 + now.minute * 60 + now.second
+        delta = current - updated
+        # 处理跨午夜：updated 比 current 大很多时视为前一天
+        if delta < -12 * 3600:
+            delta += 24 * 3600
+        return 0 <= delta <= TELEMETRY_FRESH_SECONDS
+    except (ValueError, TypeError):
+        return False
+
+
 # ── 数据生成 ──
 def _care_for_room(b, room_type):
     """按楼栋分区与房型确定老人护理等级，保证同一楼栋不混住两类老人。"""
@@ -181,6 +240,13 @@ def _generate_data():
         room["residents"].append(_make_resident(room, len(room["residents"]), b))
         current += 1
 
+    # 所有住客姓名统一脱敏为 老人1、老人2……（按房间号 + 床位稳定编号，重启后不变）
+    _name_seq = 0
+    for _room in sorted(ROOMS, key=lambda r: r["id"]):
+        for _res in _room["residents"]:
+            _name_seq += 1
+            _res["name"] = f"老人{_name_seq}"
+
     # 基线告警
     baseline = [
         ("A-101", "跌倒告警", "紧急", "卫生间毫米波雷达", "待处置", "设备组"),
@@ -198,12 +264,14 @@ def _generate_data():
         })
 
 def _compute_kpi():
+    alerts_snapshot = list(ALERTS)  # 快照，避免推送线程与告警写入并发时迭代异常
     resident_rooms = [r for r in ROOMS if r.get("kind") == "resident"]
     total_residents = sum(len(r.get("residents", [])) for r in resident_rooms)
     total_beds = sum(r.get("beds", r.get("capacity", 0)) for r in resident_rooms)
-    open_alerts = sum(1 for a in ALERTS if a.get("status") != "已闭环")
+    open_alerts = sum(1 for a in alerts_snapshot if a.get("status") != "已闭环")
     temps = [r["telemetry"]["temp"] for r in ROOMS if isinstance(r.get("telemetry", {}).get("temp"), (int, float))]
-    care_load = {}
+    # 固定护理等级输出顺序（自理 → 半自理 → 全护理 → 认知照护），避免 REST/WS 序列化顺序不一致
+    care_load = {"自理": 0, "半自理": 0, "全护理": 0, "认知照护": 0}
     care_category = {c["id"]: {"residents": 0, "beds": 0, "occupancy": 0, "alerts": 0} for c in CARE_CATEGORIES if c["id"] != "public"}
     for r in resident_rooms:
         cat = r.get("careCategory", "self")
@@ -215,7 +283,7 @@ def _compute_kpi():
             rcat = res.get("careCategory", "self" if c in ("自理", "半自理") else "dependent")
             if rcat in care_category:
                 care_category[rcat]["residents"] += 1
-    for a in ALERTS:
+    for a in alerts_snapshot:
         if a.get("status") == "已闭环":
             continue
         room = next((r for r in ROOMS if r["id"] == a.get("roomId")), None)
@@ -252,10 +320,14 @@ def _compute_building_summary():
 
 # ── Flask ──
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": "*"}}, supports_credentials=True)
+app.json.sort_keys = False  # 保持字段/键插入顺序，避免 REST 与 WebSocket 返回的 careLoad 顺序不一致
+CORS(app, resources={r"/api/*": {"origins": "*", "expose_headers": ["X-Refresh-Token"]}}, supports_credentials=True)
 sock = Sock(app)
+# WebSocket 服务端选项：每 25 秒发送一次 ping，及时清理掉线/休眠客户端，并防止空闲连接被中间层掐断
+app.config["SOCK_SERVER_OPTIONS"] = {"ping_interval": 25, "max_message_size": 65536}
 data_lock = threading.Lock()
 _ws_clients = set()
+_ws_lock = threading.Lock()
 
 # ── 账号密码登录（数字孪生 / 运营后台）──
 auth.ensure_ready()
@@ -288,6 +360,26 @@ def _require_login():
         return jsonify({"error": "unauthorized", "message": "请先登录"}), 401
     g.user = user
     return None
+
+
+@app.after_request
+def _slide_session(resp):
+    """长时挂机保活：令牌剩余有效期不足一半时随响应下发新令牌（X-Refresh-Token），
+    前端自动替换本地令牌，避免长时间运行后令牌过期被踢回登录页。"""
+    try:
+        user = getattr(g, "user", None)
+        path = request.path
+        if user and path.startswith("/api/") and path not in _PUBLIC_API:
+            exp = int(user.get("exp", 0) or 0)
+            if exp and exp - int(time.time()) < auth.TOKEN_TTL // 2:
+                fresh = auth.issue_token(
+                    user.get("sub", ""), user.get("system", "twin"),
+                    user.get("role", "operator"), user.get("name", ""),
+                )
+                resp.headers["X-Refresh-Token"] = fresh
+    except Exception:
+        pass
+    return resp
 
 
 @app.post("/api/auth/login")
@@ -393,19 +485,25 @@ def get_rooms():
     building_id = request.args.get("buildingId")
     floor = request.args.get("floor")
     care_category = request.args.get("careCategory")
-    result = copy.deepcopy(ROOMS)
+    # 抖动直接写回内存 ROOMS：/api/kpi 的 avgTemp 与 /api/rooms 读同一份数据，
+    # 否则抖动只作用在副本上，KPI 永远读到冻结的初值（曾导致温度一直不动）。
+    with data_lock:
+        for r in ROOMS:
+            tel = r.setdefault("telemetry", {})
+            # 真实设备还在保鲜期内 → 保留真实值，不加抖动
+            if r.get("telemetryLive"):
+                if _telemetry_is_fresh(r):
+                    continue
+                # 超过保鲜期未再推送，视为设备断开，清除标记恢复模拟
+                r["telemetryLive"] = False
+            tel["temp"] = round(tel.get("temp", 24) + (random.random() - 0.5) * 2, 1)
+            tel["humidity"] = max(30, min(70, tel.get("humidity", 50) + random.randint(-5, 5)))
+            tel["co2"] = max(400, min(1500, tel.get("co2", 800) + random.randint(-50, 50)))
+            tel["power"] = round(max(0.1, tel.get("power", 1.0) + (random.random() - 0.5) * 0.5), 2)
+        result = copy.deepcopy(ROOMS)
     if building_id: result = [r for r in result if r["buildingId"] == building_id]
     if floor: result = [r for r in result if r["floor"] == int(floor)]
     if care_category: result = [r for r in result if r.get("careCategory") == care_category]
-    for r in result:
-        tel = r.setdefault("telemetry", {})
-        # 已收到真实 TCP 数据的房间不再加随机抖动，保留真实值
-        if r.get("telemetryLive"):
-            continue
-        tel["temp"] = round(tel.get("temp", 24) + (random.random() - 0.5) * 2, 1)
-        tel["humidity"] = max(30, min(70, tel.get("humidity", 50) + random.randint(-5, 5)))
-        tel["co2"] = max(400, min(1500, tel.get("co2", 800) + random.randint(-50, 50)))
-        tel["power"] = round(max(0.1, tel.get("power", 1.0) + (random.random() - 0.5) * 0.5), 2)
     return jsonify(result)
 
 @app.route("/api/rooms/<rid>")
@@ -433,7 +531,7 @@ def get_alerts():
 def create_alert():
     with data_lock:
         body = request.get_json(force=True, silent=True) or {}
-        aid = f"AL-{2400 + len(ALERTS) + 1}"
+        aid = _next_alert_id()
         alert = {
             "id": aid, "roomId": body.get("roomId", "A-101"),
             "roomNumber": body.get("roomId", "A-101"),
@@ -820,6 +918,448 @@ def get_raw_log():
     with _ingest_lock:
         return jsonify(list(_raw_log))
 
+
+# ═══════════════════════════════════════════════
+# 后端主动发送：点击数据转发至另一台设备
+# 后端原先只在 8888 接收设备上报；这里补齐「发」的能力：
+# 数字孪生里点击楼栋/楼层/房间/告警/呼叫等，前端 POST /api/click，
+# 后端把点击数据（一行 JSON + 换行，UTF-8）发送给目标设备：
+#   mode=connect：主动连接目标设备 host:port（TCP 或 UDP）
+#   mode=ingest ：发送给当前已接入本后端 8888 端口的在线设备（指定 peer 或全部）
+# ═══════════════════════════════════════════════
+OUTBOUND_CONFIG_FILE = BACKEND_DIR / "data" / "outbound.json"
+_OUTBOUND_ACTIONS = ("building", "room", "alert", "call", "other")
+_OUTBOUND_DEFAULTS = {
+    "enabled": False,
+    "mode": "connect",       # connect=主动连接目标设备；ingest=发给已接入 8888 的设备
+    "protocol": "tcp",       # tcp / udp（仅 connect 模式生效）
+    "host": "",
+    "port": 9000,
+    "timeout": 2.0,
+    "targetPeer": "",        # ingest 模式：指定设备 peer，空=全部在线设备
+    "actions": list(_OUTBOUND_ACTIONS),
+    "forwardAlarms": True,   # 后端收到的告警（烟雾/火焰/跌倒/呼叫等）是否一并转发
+}
+# 前端点击动作 → 转发范围分类
+_CLICK_ACTION_CATEGORY = {
+    "building": "building", "floor": "building",
+    "room": "room", "roomView": "room",
+    "alert": "alert",
+    "call": "call",
+}
+_outbound_lock = threading.Lock()
+_outbound_logs = []          # 最近发送记录（按时间正序追加，接口返回时倒序）
+_OUTBOUND_LOG_LIMIT = 50
+
+
+def _sanitize_outbound(raw, base=None):
+    """把请求体/文件内容规整为合法的发送配置。"""
+    cfg = copy.deepcopy(base if base is not None else _OUTBOUND_DEFAULTS)
+    if not isinstance(raw, dict):
+        return cfg
+    if "enabled" in raw:
+        cfg["enabled"] = bool(raw.get("enabled"))
+    if "mode" in raw:
+        mode = str(raw.get("mode") or "connect").strip().lower()
+        cfg["mode"] = mode if mode in ("connect", "ingest") else "connect"
+    if "protocol" in raw:
+        proto = str(raw.get("protocol") or "tcp").strip().lower()
+        cfg["protocol"] = proto if proto in ("tcp", "udp") else "tcp"
+    if "host" in raw:
+        cfg["host"] = str(raw.get("host") or "").strip()[:128]
+    if "port" in raw:
+        try:
+            port = int(raw.get("port"))
+        except (TypeError, ValueError):
+            port = 0
+        cfg["port"] = port if 1 <= port <= 65535 else 9000
+    if "timeout" in raw:
+        try:
+            timeout = float(raw.get("timeout"))
+        except (TypeError, ValueError):
+            timeout = 2.0
+        cfg["timeout"] = max(0.2, min(10.0, timeout))
+    if "targetPeer" in raw:
+        cfg["targetPeer"] = str(raw.get("targetPeer") or "").strip()[:64]
+    if "actions" in raw:
+        acts = raw.get("actions")
+        if isinstance(acts, (list, tuple)):
+            picked = {str(x) for x in acts}
+            cfg["actions"] = [a for a in _OUTBOUND_ACTIONS if a in picked]
+        else:
+            cfg["actions"] = list(_OUTBOUND_ACTIONS)
+    if "forwardAlarms" in raw:
+        cfg["forwardAlarms"] = bool(raw.get("forwardAlarms"))
+    return cfg
+
+
+def _load_outbound_config():
+    try:
+        if OUTBOUND_CONFIG_FILE.exists():
+            data = json.loads(OUTBOUND_CONFIG_FILE.read_text(encoding="utf-8"))
+            return _sanitize_outbound(data)
+    except Exception as e:
+        print(f"[OUT] 读取发送配置失败，使用默认配置: {e}", flush=True)
+    return copy.deepcopy(_OUTBOUND_DEFAULTS)
+
+
+def _save_outbound_config():
+    try:
+        OUTBOUND_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = OUTBOUND_CONFIG_FILE.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(OUTBOUND, ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.replace(OUTBOUND_CONFIG_FILE)
+    except Exception as e:
+        print(f"[OUT] 保存发送配置失败: {e}", flush=True)
+
+
+OUTBOUND = _load_outbound_config()
+
+
+def _outbound_log(entry):
+    with _outbound_lock:
+        _outbound_logs.append(entry)
+        if len(_outbound_logs) > _OUTBOUND_LOG_LIMIT:
+            del _outbound_logs[:-_OUTBOUND_LOG_LIMIT]
+
+
+def _outbound_target_label(cfg):
+    if cfg.get("mode") == "ingest":
+        return "已接入设备 " + (cfg.get("targetPeer") or "全部在线设备")
+    return f"{str(cfg.get('protocol') or 'tcp').upper()} {cfg.get('host', '')}:{cfg.get('port', '')}"
+
+
+def _outbound_deliver(payload, cfg, entry):
+    """真正把 payload 发送出去（一行 JSON + 换行），结果写回 entry。"""
+    data = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
+    entry["bytes"] = len(data)
+    t0 = time.time()
+    mode = cfg.get("mode", "connect")
+    try:
+        if mode == "ingest":
+            want = str(cfg.get("targetPeer") or "").strip()
+            with _ingest_lock:
+                targets = [
+                    (c.get("peer"), c.get("name") or "", c.get("conn"))
+                    for c in _ingest_clients.values()
+                ]
+            targets = [t for t in targets if t[2] is not None and (not want or t[0] == want or t[1] == want)]
+            if not targets:
+                raise RuntimeError("当前没有已接入 8888 的在线设备" + (f"（{want}）" if want else ""))
+            ok_count = 0
+            errors = []
+            for peer, _name, conn in targets:
+                try:
+                    conn.sendall(data)
+                    ok_count += 1
+                except OSError as e:
+                    errors.append(f"{peer}: {e}")
+            if not ok_count:
+                raise RuntimeError("；".join(errors) or "发送失败")
+            entry["ok"] = True
+            entry["target"] = f"已接入设备 {want or '全部'}（{ok_count}/{len(targets)}）"
+            if errors:
+                entry["error"] = "部分失败：" + "；".join(errors)[:160]
+        else:
+            host = str(cfg.get("host") or "").strip()
+            port = int(cfg.get("port") or 0)
+            timeout = float(cfg.get("timeout") or 2.0)
+            if not host:
+                raise RuntimeError("未配置目标设备 IP/主机")
+            if not (1 <= port <= 65535):
+                raise RuntimeError("目标端口无效")
+            proto = str(cfg.get("protocol") or "tcp").lower()
+            if proto == "udp":
+                sock = _socket.socket(_socket.AF_INET, _socket.SOCK_DGRAM)
+                try:
+                    sock.settimeout(timeout)
+                    sock.sendto(data, (host, port))
+                finally:
+                    sock.close()
+            else:
+                sock = _socket.create_connection((host, port), timeout=timeout)
+                try:
+                    sock.settimeout(timeout)
+                    sock.sendall(data)
+                finally:
+                    sock.close()
+            entry["ok"] = True
+    except Exception as e:
+        entry["ok"] = False
+        entry["error"] = str(e)[:200]
+    entry["latencyMs"] = round((time.time() - t0) * 1000, 1)
+    return entry
+
+
+def _outbound_dispatch(payload, action="click", category="other", label=""):
+    """按当前配置决定是否发送，并记录发送日志。"""
+    with _outbound_lock:
+        cfg = copy.deepcopy(OUTBOUND)
+    now = datetime.now()
+    entry = {
+        "time": now.strftime("%H:%M:%S"),
+        "ts": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "action": action, "category": category, "label": label or action,
+        "mode": cfg.get("mode"), "target": _outbound_target_label(cfg),
+        "ok": False, "error": "", "latencyMs": 0, "bytes": 0,
+        "payload": json.dumps(payload, ensure_ascii=False)[:400],
+    }
+    if not cfg.get("enabled"):
+        entry["error"] = "未启用点击转发"
+        return {"sent": False, "skipped": True, "reason": "disabled", "target": entry["target"]}
+    if action != "test":
+        if category == "alarm":
+            # 接收告警转发由独立开关控制（烟雾/火焰/跌倒/呼叫等收到的告警）
+            if not cfg.get("forwardAlarms", True):
+                entry["error"] = "未启用接收告警转发"
+                return {"sent": False, "skipped": True, "reason": "filtered", "target": entry["target"]}
+        else:
+            allowed = cfg.get("actions")
+            if not isinstance(allowed, list):
+                allowed = list(_OUTBOUND_ACTIONS)
+            # 空列表表示所有点击都不转发（用户把范围全部取消勾选）
+            if category not in allowed:
+                entry["error"] = "该类型点击未勾选转发"
+                return {"sent": False, "skipped": True, "reason": "filtered", "target": entry["target"]}
+    _outbound_deliver(payload, cfg, entry)
+    _outbound_log(entry)
+    if not entry["ok"]:
+        print(f"[OUT] 发送失败 → {entry['target']}: {entry['error']}", flush=True)
+    else:
+        print(f"[OUT] 已发送 {action}/{label} → {entry['target']}（{entry['latencyMs']}ms）", flush=True)
+    return {
+        "sent": entry["ok"], "target": entry["target"],
+        "latencyMs": entry["latencyMs"], "error": entry["error"],
+    }
+
+
+def _room_click_snapshot(room):
+    """点击房间时随消息发出的房间快照（保持精简，方便设备端解析）。"""
+    tel = room.get("telemetry") or {}
+    alerts = [
+        a for a in list(ALERTS)
+        if a.get("roomId") == room.get("id") and a.get("status") != "已闭环"
+    ]
+    return {
+        "id": room.get("id"), "buildingId": room.get("buildingId"), "buildingName": room.get("buildingName"),
+        "floor": room.get("floor"), "type": room.get("type"), "kind": room.get("kind"),
+        "careCategory": room.get("careCategory"), "careCategoryLabel": room.get("careCategoryLabel"),
+        "temp": tel.get("temp"), "humidity": tel.get("humidity"), "co2": tel.get("co2"), "power": tel.get("power"),
+        "residentCount": len(room.get("residents") or []),
+        "residents": [r.get("name") for r in (room.get("residents") or [])],
+        "devices": list(room.get("devices") or []),
+        "openAlertCount": len(alerts),
+        "openAlerts": [
+            {"id": a.get("id"), "type": a.get("type"), "level": a.get("level"), "status": a.get("status")}
+            for a in alerts
+        ],
+    }
+
+
+def _build_click_payload(body):
+    """把前端上报的点击信息补全为发给设备的 JSON 数据。"""
+    action = str(body.get("action") or "click").strip()[:32] or "click"
+    category = _CLICK_ACTION_CATEGORY.get(action, "other")
+    payload = {
+        "type": "click",
+        "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "action": action,
+        "category": category,
+        "source": "twin",
+    }
+    for k in ("buildingId", "floor", "roomId", "roomNumber", "label", "layer", "module", "alertId", "status"):
+        if k in body and body[k] not in (None, ""):
+            payload[k] = body[k]
+    bid = str(body.get("buildingId") or "").strip()
+    if bid:
+        b = next((x for x in BUILDINGS if x["id"] == bid), None)
+        if b:
+            payload.setdefault("buildingName", b["name"])
+            payload["building"] = {
+                "id": b["id"], "name": b["name"],
+                "careCategory": b.get("care_category"), "careCategoryLabel": b.get("care_category_label"),
+                "floors": b.get("floors"),
+            }
+    rid = str(body.get("roomId") or "").strip().upper()
+    if rid:
+        with data_lock:
+            room = next((r for r in ROOMS if r["id"] == rid), None)
+            room_snap = _room_click_snapshot(room) if room else None
+            if room:
+                payload["roomId"] = room.get("id")
+                payload["roomNumber"] = room.get("id")
+                payload.setdefault("buildingId", room.get("buildingId"))
+                payload.setdefault("floor", room.get("floor"))
+                payload.setdefault("label", room.get("id"))
+        if room_snap:
+            payload["room"] = room_snap
+            if room_snap.get("buildingName"):
+                payload.setdefault("buildingName", room_snap["buildingName"])
+    aid = str(body.get("alertId") or "").strip()
+    if aid:
+        with data_lock:
+            alert = next((a for a in list(ALERTS) if a.get("id") == aid), None)
+            if alert:
+                payload["alert"] = dict(alert)
+                payload.setdefault("roomId", alert.get("roomId"))
+                payload.setdefault("label", f"{alert.get('roomId', '')} {alert.get('type', '')}".strip())
+    return payload, category
+
+
+def _build_alarm_payload(alert, extra=None):
+    """把后端收到的告警（烟雾/火焰/跌倒/呼叫等）补全为发给设备的 JSON 数据。"""
+    room_id = alert.get("roomId")
+    atype = alert.get("type") or "告警"
+    payload = {
+        "type": "alarm",
+        "ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "action": "alarm",
+        "category": "alarm",
+        "source": "twin",
+        "alertId": alert.get("id"),
+        "roomId": room_id,
+        "roomNumber": alert.get("roomNumber") or room_id,
+        "label": f"{atype} {room_id or ''}".strip(),
+        "alarmType": atype,
+        "level": alert.get("level"),
+        "status": alert.get("status"),
+        "alert": dict(alert),
+    }
+    if room_id:
+        with data_lock:
+            room = next((r for r in ROOMS if r["id"] == room_id), None)
+            room_snap = _room_click_snapshot(room) if room else None
+        if room_snap:
+            payload["room"] = room_snap
+            if room_snap.get("buildingName"):
+                payload["buildingName"] = room_snap["buildingName"]
+    if isinstance(extra, dict):
+        for k, v in extra.items():
+            if v is not None:
+                payload[k] = v
+    return payload
+
+
+def _forward_alarm_task(alert, extra=None):
+    try:
+        payload = _build_alarm_payload(alert, extra)
+        label = f"{alert.get('type', '告警')} {alert.get('roomId', '')}".strip()
+        _outbound_dispatch(payload, action="alarm", category="alarm", label=label)
+    except Exception as e:
+        print(f"[OUT] 告警转发异常: {e}", flush=True)
+
+
+def _schedule_alarm_forward(alert, extra=None):
+    """告警创建后异步转发给目标设备：不阻塞接收线程，也不在网络发送期间持有 data_lock。"""
+    try:
+        with _outbound_lock:
+            enabled = bool(OUTBOUND.get("enabled"))
+            forward_alarms = bool(OUTBOUND.get("forwardAlarms", True))
+        if not enabled or not forward_alarms:
+            return
+        alert_copy = dict(alert)
+        extra_copy = copy.deepcopy(extra) if isinstance(extra, dict) else None
+        threading.Thread(target=_forward_alarm_task, args=(alert_copy, extra_copy), daemon=True).start()
+    except Exception as e:
+        print(f"[OUT] 告警转发调度失败: {e}", flush=True)
+
+
+def _outbound_clients_snapshot():
+    with _ingest_lock:
+        return [
+            {"peer": c.get("peer"), "name": c.get("name") or "", "connectedAt": c.get("connectedAt", ""),
+             "messages": c.get("messages", 0)}
+            for c in _ingest_clients.values() if c.get("conn") is not None
+        ]
+
+
+def _outbound_state_payload(include_logs=True):
+    with _outbound_lock:
+        cfg = copy.deepcopy(OUTBOUND)
+        logs = list(reversed(_outbound_logs))[:30] if include_logs else []
+    return {
+        "config": cfg,
+        "ingest": {
+            "host": TCP_INGEST_HOST, "port": TCP_INGEST_PORT,
+            "listening": _tcp_ready.is_set(),
+            "clients": _outbound_clients_snapshot(),
+        },
+        "logs": logs,
+    }
+
+
+@app.route("/api/outbound/config", methods=["GET", "POST"])
+def api_outbound_config():
+    """读取 / 保存后端主动发送配置（持久化到 backend/data/outbound.json）。"""
+    if request.method == "POST":
+        body = request.get_json(silent=True) or {}
+        with _outbound_lock:
+            new_cfg = _sanitize_outbound(body, base=OUTBOUND)
+            # 仅在启用「主动连接」时才强制要求目标地址；关闭状态下允许先保存空配置
+            if new_cfg["enabled"] and new_cfg["mode"] == "connect":
+                if not new_cfg["host"]:
+                    return jsonify({"error": "invalid_host", "message": "请填写目标设备 IP 或主机名"}), 400
+                if not (1 <= int(new_cfg["port"]) <= 65535):
+                    return jsonify({"error": "invalid_port", "message": "目标端口需在 1~65535 之间"}), 400
+            OUTBOUND.clear()
+            OUTBOUND.update(new_cfg)
+            _save_outbound_config()
+        print(f"[OUT] 发送配置已更新：启用={OUTBOUND['enabled']} 方式={OUTBOUND['mode']} 目标={_outbound_target_label(OUTBOUND)}", flush=True)
+        return jsonify({"ok": True, "saved": True, **_outbound_state_payload()})
+    return jsonify(_outbound_state_payload())
+
+
+@app.route("/api/outbound/logs")
+def api_outbound_logs():
+    with _outbound_lock:
+        logs = list(reversed(_outbound_logs))[:50]
+    return jsonify({"logs": logs})
+
+
+@app.route("/api/outbound/test", methods=["POST"])
+def api_outbound_test():
+    """按当前表单/已保存配置发送一条测试消息（忽略启用开关与类型过滤）。"""
+    body = request.get_json(silent=True) or {}
+    with _outbound_lock:
+        cfg = _sanitize_outbound(body, base=OUTBOUND)
+    if cfg["mode"] == "connect":
+        if not cfg["host"]:
+            return jsonify({"sent": False, "ok": False, "error": "请填写目标设备 IP 或主机名"}), 400
+        if not (1 <= int(cfg["port"]) <= 65535):
+            return jsonify({"sent": False, "ok": False, "error": "目标端口需在 1~65535 之间"}), 400
+    now = datetime.now()
+    payload = {
+        "type": "test",
+        "ts": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "source": "twin-backend",
+        "message": "这是一条来自数字孪生后端的测试消息",
+    }
+    entry = {
+        "time": now.strftime("%H:%M:%S"), "ts": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "action": "test", "category": "test", "label": "测试发送",
+        "mode": cfg.get("mode"), "target": _outbound_target_label(cfg),
+        "ok": False, "error": "", "latencyMs": 0, "bytes": 0,
+        "payload": json.dumps(payload, ensure_ascii=False)[:400],
+    }
+    _outbound_deliver(payload, cfg, entry)
+    _outbound_log(entry)
+    print(f"[OUT] 测试发送 → {entry['target']}：{'成功' if entry['ok'] else '失败 ' + entry['error']}", flush=True)
+    return jsonify({
+        "sent": entry["ok"], "ok": entry["ok"], "target": entry["target"],
+        "latencyMs": entry["latencyMs"], "error": entry["error"], "payload": payload,
+    })
+
+
+@app.route("/api/click", methods=["POST"])
+def api_click():
+    """前端上报点击数据：后端按配置转发给另一台设备。"""
+    body = request.get_json(silent=True) or {}
+    payload, category = _build_click_payload(body)
+    label = payload.get("label") or payload.get("roomId") or payload.get("buildingName") or payload.get("action") or "点击"
+    result = _outbound_dispatch(payload, action=payload["action"], category=category, label=str(label))
+    return jsonify({"ok": True, "forwarded": bool(result.get("sent")), "result": result, "payload": payload})
+
+
 # ═══════════════════════════════════════════════
 # 空间与设备 API（数据库持久化）
 # ═══════════════════════════════════════════════
@@ -1067,27 +1607,76 @@ def ws_endpoint(ws):
     user = auth.verify_token(token, _origin_system())
     if not user:
         try:
-            ws.send(json.dumps({"type": "error", "error": "unauthorized"}, ensure_ascii=False))
+            ws.send(json.dumps({"type": "error", "error": "unauthorized", "message": "登录已过期，请重新登录"}, ensure_ascii=False))
         except Exception:
             pass
         return
-    _ws_clients.add(ws)
+    with _ws_lock:
+        _ws_clients.add(ws)
     try:
-        while True: ws.receive()
-    except Exception: pass
-    finally: _ws_clients.discard(ws)
+        # 带超时接收：既响应客户端 ping，也能周期性检查连接是否已关闭，避免线程长期挂死
+        while True:
+            msg = ws.receive(timeout=30)
+            if msg is None:
+                if not getattr(ws, "connected", True):
+                    break
+                continue
+            if isinstance(msg, (bytes, bytearray)):
+                msg = msg.decode("utf-8", errors="replace")
+            try:
+                payload = json.loads(msg)
+            except (TypeError, ValueError):
+                continue
+            kind = payload.get("type") if isinstance(payload, dict) else None
+            if kind in ("ping", "heartbeat"):
+                try:
+                    ws.send(json.dumps({"type": "pong", "time": datetime.now().strftime("%H:%M:%S")}))
+                except Exception:
+                    break
+            elif kind == "close":
+                break
+    except Exception:
+        pass
+    finally:
+        with _ws_lock:
+            _ws_clients.discard(ws)
+
 
 def _ws_push_loop():
-    global _ws_clients
+    """实时推送循环：单轮异常不影响后续推送，死连接逐个剔除，避免线程悄悄退出导致实时数据停更。"""
     while True:
         time.sleep(2)
-        if not _ws_clients: continue
-        data = json.dumps({"type": "live", "kpi": _compute_kpi(), "alerts": ALERTS, "buildings": _compute_building_summary(), "time": datetime.now().strftime("%H:%M:%S")}, ensure_ascii=False)
-        dead = set()
-        for ws in list(_ws_clients):
-            try: ws.send(data)
-            except: dead.add(ws)
-        _ws_clients -= dead
+        try:
+            with _ws_lock:
+                clients = list(_ws_clients)
+            if not clients:
+                # 无前端在线时清空待推送消息，避免下次登录补弹历史消息
+                with _tcp_event_lock:
+                    _tcp_events.clear()
+                continue
+            with _tcp_event_lock:
+                tcp_events = list(_tcp_events)
+                _tcp_events.clear()
+            data = json.dumps({
+                "type": "live",
+                "kpi": _compute_kpi(),
+                "alerts": list(ALERTS),  # 快照，避免其它线程并发增删告警时序列化异常
+                "buildings": _compute_building_summary(),
+                "tcpEvents": tcp_events,
+                "time": datetime.now().strftime("%H:%M:%S"),
+            }, ensure_ascii=False)
+            dead = []
+            for ws in clients:
+                try:
+                    ws.send(data)
+                except Exception:
+                    dead.append(ws)
+            if dead:
+                with _ws_lock:
+                    for ws in dead:
+                        _ws_clients.discard(ws)
+        except Exception as e:
+            print(f"[WS] 推送异常（已忽略，下一轮继续）：{e}", flush=True)
 
 # ── TCP 监听 ──
 # 设备/网关统一通过这一个 TCP 端口接入，支持多台设备同时在线。
@@ -1097,10 +1686,14 @@ def _ws_push_loop():
 #   {"type":"telemetry","roomId":"A-101","temp":24.6,"humidity":52,"co2":620,"power":1.2}
 #   {"type":"alert","roomId":"A-101","alertType":"跌倒","level":"紧急"}
 #   {"data":{"detail":"人员#3 SOS 倒计时结束","title":"紧急呼叫"}}   # 兼容旧格式
+# 注：V3.4 起，以上所有告警报文（含 App 告警、旧格式、通用传感器、火焰探测器）统一归类到 INGEST_ALERT_ROOM_ID（默认 A-304）。
 TCP_INGEST_HOST = os.environ.get("TCP_INGEST_HOST", "0.0.0.0")
 TCP_INGEST_PORT = int(os.environ.get("TCP_INGEST_PORT", "8888"))
 TCP_IDLE_TIMEOUT = float(os.environ.get("TCP_IDLE_TIMEOUT", "180"))
 TCP_ALERT_DEDUP_SECONDS = float(os.environ.get("TCP_ALERT_DEDUP_SECONDS", "10"))
+# V3.4 接收告警统一归属：8888 端口收到的所有告警报文（App 告警、旧格式 SOS/跌倒/工单、通用传感器、火焰探测器）
+# 一律归类到该房间，不再采用报文自带的 roomId、人员编号映射或默认 A-101。可用环境变量覆盖。
+INGEST_ALERT_ROOM_ID = os.environ.get("INGEST_ALERT_ROOM_ID", "A-304").strip().upper() or "A-304"
 TCP_MAX_BUFFER = 1024 * 1024
 TCP_GATEWAY_HOSTS = [h.strip() for h in os.environ.get("TCP_GATEWAY_HOSTS", "192.168.1.3,192.168.1.104").split(",") if h.strip()]
 
@@ -1111,10 +1704,108 @@ _alert_dedup = {}
 _tcp_ready = threading.Event()
 _raw_log = []  # 最近 20 条原始 TCP 数据
 _msg_lock = threading.Lock()
+_tcp_event_lock = threading.Lock()
+_tcp_events = []  # 待通过 WebSocket 推送到前端的消息弹窗事件
+_door_state_last = {}  # 门磁状态去抖：room_id -> (state, ts)
+# 仅这几类关键消息弹窗提示，避免遥测/连接日志频繁刷屏
+_TCP_POPUP_KEYWORDS = ("跳过重复", "告警", "未匹配", "错误：")
+_DOOR_OPEN_WORDS = ("门开", "开门", "已开", "打开", "开启", "open")
+_DOOR_CLOSE_WORDS = ("门关", "关门", "已关", "关闭", "closed", "close")
+_DOOR_HINT_WORDS = ("门磁", "门开", "门关", "开门", "关门", "door", "magnet", "mc")
+_DOOR_STATUS_KEYS = ("door", "mc", "magnet", "door_status", "doorstatus", "doorstate", "mc_status")
+
+
+def _is_tcp_popup(text):
+    if text.startswith(("断开", "新连接", "<<<", "正在启动", "监听已启动")):
+        return False
+    return any(k in text for k in _TCP_POPUP_KEYWORDS)
+
+
+def _process_door_magnet(msg):
+    """识别门磁开关报文，推送「304房间 老人46 门开/门关」消息弹窗事件。
+    兼容旧格式 data.detail、通用 datas.mc 以及英文 door/open/close 字段。"""
+    if not isinstance(msg, dict):
+        return False
+    nested = msg.get("data") if isinstance(msg.get("data"), dict) else None
+    if nested is None and isinstance(msg.get("datas"), dict):
+        nested = msg.get("datas")
+    containers = [msg] + ([nested] if isinstance(nested, dict) else [])
+
+    parts = []
+    status_hint = None
+    for container in containers:
+        for key, value in container.items():
+            kl = str(key).lower()
+            parts.append(kl)
+            if isinstance(value, (str, int, float)):
+                parts.append(str(value).lower())
+            if kl in _DOOR_STATUS_KEYS and isinstance(value, (str, int, float)):
+                sv = str(value).strip().lower()
+                if sv in ("1", "open", "on", "门开", "开门"):
+                    status_hint = "open"
+                elif sv in ("0", "close", "closed", "off", "门关", "关门"):
+                    status_hint = "close"
+    blob = " ".join(parts)
+    # 「超时警报 / 老人长时未回归」属于需要全屏紧急警报的持续异常，不走门开/门关轻提示
+    if any(k in blob for k in ("未回归", "长时未归", "长时间未归", "超时警报", "超时告警")):
+        return False
+    if not any(h in blob for h in _DOOR_HINT_WORDS):
+        return False
+
+    state = None
+    # 兼容设备「er 0 → 1」「由 0 变为 1」这类数值变化描述（门磁对应 er 字段）
+    er_open = re.search(r"(?:由|从)\s*0\s*(?:变为|变成|变到|→|->)\s*1|\ber\s*0\s*(?:→|->|变为|变成)\s*1", blob)
+    er_close = re.search(r"(?:由|从)\s*1\s*(?:变为|变成|变到|→|->)\s*0|\ber\s*1\s*(?:→|->|变为|变成)\s*0", blob)
+    if any(w in blob for w in _DOOR_OPEN_WORDS) or er_open:
+        state = "open"
+    elif any(w in blob for w in _DOOR_CLOSE_WORDS) or er_close:
+        state = "close"
+    else:
+        state = status_hint
+    if not state:
+        return False
+
+    room = _find_room(_ingest_alert_room_id()) or _find_room("A-304")
+    if not room:
+        return False
+    residents = room.get("residents") or []
+    resident_name = str(residents[0].get("name") or "") if residents else ""
+    short = re.sub(r"^[A-Za-z]-", "", str(room.get("number") or room.get("id") or ""))
+    state_cn = "门开" if state == "open" else "门关"
+    text = f"{short}房间 " + (f"{resident_name} " if resident_name else "") + state_cn
+
+    now_ts = time.time()
+    with _msg_lock:
+        last = _door_state_last.get(room["id"])
+        if last and last[0] == state and now_ts - last[1] < 2:
+            return True
+        _door_state_last[room["id"]] = (state, now_ts)
+    with _tcp_event_lock:
+        _tcp_events.append({
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "text": text,
+            "kind": "door",
+            "state": state,
+            "roomId": room["id"],
+            "resident": resident_name,
+        })
+        if len(_tcp_events) > 20:
+            del _tcp_events[:len(_tcp_events) - 20]
+    _ingest_log(f"门磁状态：{text}")
+    return True
 
 
 def _ingest_log(text):
-    print(f"[TCP] {text}", flush=True)
+    line = f"[TCP] {text}"
+    print(line, flush=True)
+    if _is_tcp_popup(text):
+        with _tcp_event_lock:
+            _tcp_events.append({
+                "time": datetime.now().strftime("%H:%M:%S"),
+                "text": line[:300],
+            })
+            if len(_tcp_events) > 20:
+                del _tcp_events[:len(_tcp_events) - 20]
 
 
 def _client_label(client):
@@ -1210,6 +1901,8 @@ def _handle_tcp_client(conn, addr):
         "connectedAt": datetime.now().strftime("%H:%M:%S"),
         "lastSeen": time.time(), "messages": 0, "errors": 0,
         "bytes": 0, "lastPayload": "", "lastError": "",
+        # 保存连接句柄，供「后端主动发送」向已接入设备回发数据（/api/outbound/* 使用）
+        "conn": conn,
     }
     with _ingest_lock:
         _ingest_clients[peer] = client
@@ -1299,14 +1992,14 @@ def _process_tcp_msg(msg, addr):
         return None
     client = {"peer": f"{addr[0]}:{addr[1]}", "name": "", "roomId": ""} if addr else None
 
-    room_id = _msg_room_id(msg, client) or _msg_room_id(data, client) or "A-101"
-    m = re.search(r"人员#(\d+)", detail)
-    if m:
-        room_id = _room_for_person(int(m.group(1)))
-    if not _find_room(room_id):
-        room_id = "A-101"
+    # V3.4：接收到的告警统一归类到 304 房间（A-304），不再按报文 roomId / 人员编号分散归属
+    room_id = _ingest_alert_room_id()
 
-    dedup_key = f"{_client_label(client)}|{room_id}|{title or detail[:20]}"
+    # 长时未回归按房间固定键去重，避免报文内变化的时间戳绕过 10 秒去重导致紧急弹窗刷屏
+    if any(k in detail or k in title for k in ("未回归", "长时未归", "长时间未归", "超时警报", "超时告警")):
+        dedup_key = f"long-absence|{room_id}"
+    else:
+        dedup_key = f"{_client_label(client)}|{room_id}|{title or detail[:20]}"
     now_ts = time.time()
     with _msg_lock:
         if now_ts - _alert_dedup.get(dedup_key, 0) < TCP_ALERT_DEDUP_SECONDS:
@@ -1315,7 +2008,9 @@ def _process_tcp_msg(msg, addr):
         _alert_dedup[dedup_key] = now_ts
 
     alert_type = None
-    if "SOS" in detail or "倒计时" in detail or data.get("kind") == "sos":
+    if any(k in detail or k in title for k in ("未回归", "长时未归", "长时间未归", "超时警报", "超时告警")):
+        alert_type = "老人长时未回归告警"
+    elif "SOS" in detail or "倒计时" in detail or data.get("kind") == "sos":
         alert_type = "紧急呼叫"
     elif "求助" in detail or "求助" in title or data.get("type") == "求助":
         alert_type = "紧急求助"
@@ -1331,7 +2026,8 @@ def _process_tcp_msg(msg, addr):
         return None
 
     with data_lock:
-        alert = _create_alert_internal(room_id, alert_type, "紧急", detail[:60])
+        alert = _create_alert_internal(room_id, alert_type, "紧急", detail[:60],
+                                       extra={"origin": "tcp-legacy", "device": _client_label(client)})
     with _ingest_lock:
         _ingest_stats["alerts"] += 1
     _ingest_log(f"告警 {alert['id']} {room_id} {alert_type} <- {title or detail[:40]}")
@@ -1346,6 +2042,19 @@ def _find_room(room_id):
         if str(room.get("id", "")).upper() == target or str(room.get("number", "")).upper() == target:
             return room
     return None
+
+
+def _ingest_alert_room_id():
+    """接收告警统一归属房间（默认 A-304，可用 INGEST_ALERT_ROOM_ID 覆盖）。
+    配置的房间不存在时回退 A-101，保证收到的告警不丢。"""
+    room = _find_room(INGEST_ALERT_ROOM_ID)
+    if room:
+        return room["id"]
+    _ingest_log(f"告警归属房间 {INGEST_ALERT_ROOM_ID} 不存在，回退 A-101")
+    fallback = _find_room("A-101")
+    if fallback:
+        return fallback["id"]
+    return ROOMS[0]["id"] if ROOMS else INGEST_ALERT_ROOM_ID
 
 
 def _resident_room_ids():
@@ -1454,9 +2163,11 @@ def _apply_telemetry(msg, room_id, client):
 
 
 def _create_ingest_alert(msg, room_id, client):
-    room = _find_room(room_id)
+    # V3.4：无论报文是否携带 roomId，收到的告警一律归类到统一房间（A-304）；room_id 仅用于日志留痕
+    requested_room = room_id
+    room = _find_room(_ingest_alert_room_id())
     if not room:
-        _record_error(client, f"房间不存在：{room_id}")
+        _record_error(client, f"房间不存在：{_ingest_alert_room_id()}")
         return None
     alert_type = str(msg.get("alertType") or msg.get("alert_type") or msg.get("event") or msg.get("title") or "设备告警").strip()[:40] or "设备告警"
     level = str(msg.get("level") or msg.get("severity") or "一般").strip()[:20] or "一般"
@@ -1469,12 +2180,14 @@ def _create_ingest_alert(msg, room_id, client):
             return None
         _alert_dedup[key] = now_ts
     with data_lock:
-        alert = _create_alert_internal(room["id"], alert_type, level, source)
+        alert = _create_alert_internal(room["id"], alert_type, level, source,
+                                       extra={"origin": "tcp-alert", "device": _client_label(client)})
     if client:
         client["roomId"] = room["id"]
     with _ingest_lock:
         _ingest_stats["alerts"] += 1
-    _ingest_log(f"告警 {alert['id']} {room['id']} {alert_type}/{level} <- {source}")
+    merged = f"（原报文房间 {requested_room} 已归并）" if requested_room and str(requested_room).strip().upper() != room["id"].upper() else ""
+    _ingest_log(f"告警 {alert['id']} {room['id']} {alert_type}/{level} <- {source}{merged}")
     return alert
 
 
@@ -1485,7 +2198,7 @@ _SENSOR_FIELDS = {
     "hy": "hy",         # 火烟
     "yw": "yw",         # 烟雾
     "fx": "fx",         # 风向
-    "jbd": "jbd",       # 警报
+    "jbd": "jbd",       # 火焰探测器随附数据位，仅作遥测记录，不触发告警
 }
 
 
@@ -1499,6 +2212,15 @@ def _process_generic_sensor(msg, client, conn):
     telemetry_fields = {}
     alert_triggered = False
     alert_reason = []
+    alarm_kind = None  # (中文告警类型, 级别, 设备名)
+
+    # 报警位定义：hy = 火焰（火）传感器报警，yw = 烟雾传感器报警。
+    # jbd 是火焰探测器随上报的数据位，并非独立紧急按钮，
+    # 不得识别为紧急呼叫；仅在遥测字段中保留，不触发告警。
+    _ALARM_DEFS = {
+        "hy": ("火焰告警", "紧急", "火焰传感器"),
+        "yw": ("烟雾告警", "紧急", "烟雾传感器"),
+    }
 
     for raw_key, value in datas.items():
         mapped = _SENSOR_FIELDS.get(raw_key)
@@ -1508,12 +2230,14 @@ def _process_generic_sensor(msg, client, conn):
         if val is None:
             continue
 
-        if raw_key == "jbd" and int(val) == 1:
+        if raw_key in _ALARM_DEFS and int(val) == 1:
+            atype, alevel, adevice = _ALARM_DEFS[raw_key]
             alert_triggered = True
-            alert_reason.append(f"警报{jbd}")
-        if raw_key in ("hy", "yw") and int(val) == 1:
-            alert_triggered = True
-            alert_reason.append(f"{mapped}报警")
+            if alarm_kind is None or alevel == "紧急":
+                alarm_kind = (atype, alevel, adevice)
+            reason = f"{adevice}报警"
+            if reason not in alert_reason:
+                alert_reason.append(reason)
 
         if raw_key == "wd":
             telemetry_fields["temp"] = round(max(-20.0, min(60.0, val)), 1)
@@ -1542,6 +2266,7 @@ def _process_generic_sensor(msg, client, conn):
     _ingest_log(f"遥测 ALL({updated}间) <- {_client_label(client)} {telemetry_fields}")
 
     if alert_triggered:
+        atype, alevel, adevice = alarm_kind or ("传感器告警", "重要", "传感器")
         reason_str = "、".join(alert_reason)
         key = f"sensor|all|{'-'.join(sorted(alert_reason))}"
         now_ts = time.time()
@@ -1550,11 +2275,24 @@ def _process_generic_sensor(msg, client, conn):
                 _ingest_log(f"跳过重复传感器告警：{key}")
             else:
                 _alert_dedup[key] = now_ts
+                alert_room = _ingest_alert_room_id()
+                raw_bits = "、".join(f"{k}={datas.get(k)}" for k in datas if k in _ALARM_DEFS)
+                source_text = f"{adevice} {_client_label(client)}（{reason_str}，{raw_bits}，msgid={msg.get('msgid', '-')}）"
+                sensor_extra = {
+                    "origin": "tcp-sensor",
+                    "sensor": {
+                        "type": "generic",
+                        "from": _client_label(client),
+                        "msgid": msg.get("msgid"),
+                        "reason": reason_str,
+                        # 烟雾/火焰等报警位及温湿度等原始读数一并带给目标设备
+                        "datas": {k: datas.get(k) for k in ("wd", "sd", "hy", "yw", "fx", "jbd") if k in datas},
+                    },
+                }
                 with data_lock:
-                    alert = _create_alert_internal("A-101", f"传感器告警({reason_str})", "重要",
-                        f"传感器 {_client_label(client)} {reason_str}")
+                    alert = _create_alert_internal(alert_room, atype, alevel, source_text, extra=sensor_extra)
                 _ingest_stats["alerts"] += 1
-                _ingest_log(f"⚠ 传感器告警 {alert['id']} ALL({reason_str})")
+                _ingest_log(f"⚠ {atype} {alert['id']} {alert_room} <- {source_text}")
 
     if msg.get("ack"):
         _send_json(conn, {"type": "ack", "ok": True})
@@ -1578,9 +2316,9 @@ def _process_flame_sensors(msg, device_keys, client, conn):
         if not isinstance(nodes, dict):
             continue
         room_id = _room_for_device(dk)
-        if not _find_room(room_id):
-            _ingest_log(f"火焰传感器 {dk} → {room_id} 房间不存在")
-            continue
+        room = _find_room(room_id)
+        if not room:
+            _ingest_log(f"火焰传感器 {dk} → {room_id} 房间不存在，遥测跳过、告警仍归类到 {_ingest_alert_room_id()}")
 
         temp = _to_float(nodes.get("node0101"))
         gas = _to_float(nodes.get("node0102"))
@@ -1596,9 +2334,8 @@ def _process_flame_sensors(msg, device_keys, client, conn):
         if signal is not None:
             telemetry_fields["rssi"] = round(max(0.0, min(100.0, signal)), 1)
 
-        if telemetry_fields:
+        if telemetry_fields and room:
             with data_lock:
-                room = _find_room(room_id)
                 tel = room.setdefault("telemetry", {})
                 tel.update(telemetry_fields)
                 room["telemetryUpdatedAt"] = datetime.now().strftime("%H:%M:%S")
@@ -1611,20 +2348,34 @@ def _process_flame_sensors(msg, device_keys, client, conn):
                 _ingest_stats["telemetry"] += 1
             processed += 1
 
-        # 告警状态 node0103 == 1 → 火警
+        # 告警状态 node0103 == 1 → 火警（V3.4：统一归类到 A-304，不再按设备映射房间分散）
         if alarm == 1:
-            key = f"flame|{room_id}|{dk}"
+            alert_room = _ingest_alert_room_id()
+            key = f"flame|{alert_room}|{dk}"
             now_ts = time.time()
             with _ingest_lock:
                 if now_ts - _alert_dedup.get(key, 0) < TCP_ALERT_DEDUP_SECONDS:
                     _ingest_log(f"跳过重复火焰告警：{key}")
                     continue
                 _alert_dedup[key] = now_ts
+            flame_extra = {
+                "origin": "tcp-flame",
+                "sensor": {
+                    "type": "flame",
+                    "device": dk,
+                    "from": _client_label(client),
+                    "node0101": temp,
+                    "node0102": gas,
+                    "node0103": alarm,
+                    "node0104": signal,
+                },
+            }
             with data_lock:
-                alert = _create_alert_internal(room_id, "火焰告警", "紧急",
-                    f"火焰探测器 {dk} 报警 (浓度 {gas or '?'})")
+                alert = _create_alert_internal(alert_room, "火焰告警", "紧急",
+                    f"火焰探测器 {dk} 报警 (浓度 {gas or '?'})", extra=flame_extra)
             alerts_created += 1
-            _ingest_log(f"🔥 火警 {alert['id']} {room_id} <- {dk}")
+            merged = f"（设备映射房间 {room_id} 已归并）" if room_id and room_id != alert_room else ""
+            _ingest_log(f"🔥 火警 {alert['id']} {alert_room} <- {dk}{merged}")
 
     if msg.get("ack"):
         _send_json(conn, {"type": "ack", "ok": True, "devices": processed, "alerts": alerts_created})
@@ -1647,6 +2398,9 @@ def _dispatch_tcp_msg(msg, client, conn=None):
                 client["lastPayload"] = json.dumps(msg, ensure_ascii=False)[:200]
             except (TypeError, ValueError):
                 client["lastPayload"] = ""
+
+    if _process_door_magnet(msg):
+        return
 
     kind = str(msg.get("type") or msg.get("kind") or "").strip().lower()
 
@@ -1721,12 +2475,14 @@ def _dispatch_tcp_msg(msg, client, conn=None):
     else:
         _record_error(client, f"未知消息类型且缺少有效房间号：{kind or '无 type'}")
 
-def _create_alert_internal(room_id, alert_type, level, source):
-    aid = f"AL-{2400 + len(ALERTS) + 1}"
+def _create_alert_internal(room_id, alert_type, level, source, extra=None):
+    aid = _next_alert_id()
     alert = {"id": aid, "roomId": room_id, "roomNumber": room_id, "type": alert_type, "level": level, "status": "待处置", "source": source, "time": datetime.now().strftime("%H:%M"), "handler": "系统自动"}
     ALERTS.append(alert)
     # ── 同步写入 SQLite 事件表 ──
     _persist_alert_event(aid, room_id, alert_type, level, source)
+    # ── 按「后端发送设置」把收到的告警（烟雾/火焰/跌倒/呼叫等）一并转发给目标设备 ──
+    _schedule_alarm_forward(alert, extra)
     return alert
 
 def _alert_type_to_event_type(alert_type):
@@ -1734,7 +2490,9 @@ def _alert_type_to_event_type(alert_type):
     mapping = {
         "紧急呼叫": "sos", "紧急求助": "sos", "跌倒告警": "fall",
         "安全告警": "security", "工单告警": "workorder",
-        "火焰告警": "fire", "传感器告警": "sensor",
+        "老人长时未回归告警": "absence",
+        "火焰告警": "fire", "烟雾告警": "smoke", "烟雾报警": "smoke", "烟感": "smoke",
+        "传感器告警": "sensor",
     }
     for k, v in mapping.items():
         if k in alert_type:
@@ -1757,6 +2515,10 @@ def _persist_alert_event(aid, room_id, alert_type, level, source, ev_source="tcp
             risk_level=_alert_level_to_risk(level),
             source=ev_source,
             detail=f"{alert_type}: {source[:100]}",
+            properties=json.dumps({
+                "alertType": alert_type, "level": level, "source": source,
+                "handler": "系统自动",
+            }, ensure_ascii=False),
             status="pending",
         )
         # 时间线首条：事件创建
@@ -1922,6 +2684,59 @@ def _seed_demo_tasks():
     except Exception as e:
         print(f"[DB] 演示护理任务写入失败: {e}", flush=True)
 
+def _restore_recent_tcp_alerts():
+    """后端重启后内存告警列表会清空：把事件库里「今天产生且未闭环」的 TCP 实时告警恢复到内存，
+    保证界面 /api/alerts 与 events 表一致（例如刚收到的烟雾告警不会因重启消失）。"""
+    try:
+        today = datetime.now().strftime("%Y-%m-%d")
+        rows = get_events(limit=500)
+    except Exception as e:
+        print(f"[ALERT] 读取历史实时告警失败: {e}", flush=True)
+        return
+    type_cn = {
+        "sos": "紧急呼叫", "fall": "跌倒告警", "security": "安全告警", "workorder": "工单告警",
+        "fire": "火焰告警", "smoke": "烟雾告警", "sensor": "传感器告警", "other": "告警",
+    }
+    status_cn = {"pending": "待处置", "dispatched": "已派单", "processing": "处理中",
+                 "reviewing": "待复核", "closed": "已闭环"}
+    risk_cn = {"critical": "紧急", "important": "重要"}
+    existing = {a.get("id") for a in ALERTS}
+    restored = []
+    for ev in rows:
+        eid = ev.get("event_id") or ""
+        if not re.match(r"^AL-\d+$", eid) or eid in existing:
+            continue
+        if ev.get("source") != "tcp" or ev.get("status") == "closed":
+            continue
+        created = ev.get("created_at") or ""
+        if not created.startswith(today):
+            continue
+        props = {}
+        try:
+            props = json.loads(ev.get("properties") or "{}")
+        except Exception:
+            props = {}
+        detail = ev.get("detail") or ""
+        atype = props.get("alertType") or type_cn.get(ev.get("event_type"), "告警")
+        level = props.get("level") or risk_cn.get(ev.get("risk_level"), "重要")
+        src = props.get("source") or (detail.split(": ", 1)[1] if ": " in detail else detail)
+        restored.append({
+            "id": eid,
+            "roomId": ev.get("space_id"),
+            "roomNumber": ev.get("space_id"),
+            "type": atype,
+            "level": level,
+            "source": src,
+            "status": status_cn.get(ev.get("status"), "待处置"),
+            "handler": props.get("handler", "系统自动"),
+            "time": created[11:16] if len(created) >= 16 else "",
+        })
+    restored.sort(key=lambda a: int(a["id"].split("-")[1]))
+    ALERTS.extend(restored)
+    if restored:
+        print(f"[ALERT] 已从事件库恢复今日未闭环实时告警 {len(restored)} 条: {', '.join(a['id'] for a in restored)}", flush=True)
+
+
 # ── 启动 ──
 if __name__ == "__main__":
     _generate_data()
@@ -1929,6 +2744,7 @@ if __name__ == "__main__":
     _migrate_to_db()
     _seed_device_status()
     _persist_baseline_alerts()
+    _restore_recent_tcp_alerts()
     _seed_demo_tasks()
     scheduler = BackgroundScheduler()
     scheduler.start()
@@ -1945,4 +2761,4 @@ if __name__ == "__main__":
     print(f"馨福颐养 · 后端  HTTP:5000  WS:5000/ws  TCP Server:{TCP_INGEST_PORT}")
     print(f"TCP 网关拉取：{', '.join(TCP_GATEWAY_HOSTS) if TCP_GATEWAY_HOSTS else '未启用'}")
     print("=" * 50)
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    app.run(host="0.0.0.0", port=5000, debug=False, threaded=True)

@@ -5,14 +5,37 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { roomMap } from '../data/community'
 import { api } from '../data/api'
 import { useTwin } from '../composables/useTwin'
+import { createPremiumBed } from '../scene/interior/PremiumBed.js'
+import {
+  createIndoorPlant, createReadingLamp, createWaterCup, createBooks,
+  createCurtain, createWallArt,
+} from '../scene/interior/RoomDecoration.js'
+import { RoomWalkController } from '../scene/interior/RoomWalkController.js'
 
 const { state, closeRoomView } = useTwin()
 const host = ref(null)
 const selectedSensor = ref('')
+const viewMode = ref('overview')
 
 let scene, camera, renderer, controls, frameId, raycaster, pointer, sensorMeshes = []
+let clock = new THREE.Clock()
+let walkController = null
 let pollTimer = null
 let disposed = false
+const OVERVIEW_POS = new THREE.Vector3(-2.5, 2.35, 3.45)
+const OVERVIEW_TARGET = new THREE.Vector3(0.9, 0.8, -0.6)
+let cameraTween = null // { fromPos, toPos, fromTarget, toTarget, t, duration }
+
+// 房间边界 + 家具硬碰撞（W=6 D=8，墙体内缩 0.32m）
+function canWalkTo(next) {
+  if (next.x < -2.68 || next.x > 2.68 || next.z < -3.68 || next.z > 3.68) return false
+  const blocks = [
+    [1.78, 2.92, -3.3, -1.1], [1.78, 2.92, 1.1, 3.3], // 两张护理床
+    [-2.95, -1.6, -3.75, -3.05],                        // 衣柜
+    [-2.1, -1.1, -0.45, 0.65],                          // 圆桌
+  ]
+  return !blocks.some(([x1, x2, z1, z2]) => next.x > x1 && next.x < x2 && next.z > z1 && next.z < z2)
+}
 
 const room = computed(() => roomMap.get(state.roomViewId))
 
@@ -156,15 +179,13 @@ function buildRoom() {
   const sill = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.06, 0.25), new THREE.MeshStandardMaterial({ color: '#d4ccc0', roughness: 0.3 }))
   sill.position.set(0, 1.08, -D / 2 + 0.15)
   root.add(sill)
-  // 窗帘
-  function curtain(x, color) {
-    const c = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 1.8), new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide }))
-    c.position.set(x, 1.96, -D / 2 + 0.24)
-    c.rotation.x = -0.05
-    root.add(c)
+  // 双层褶皱窗帘（V3.1）
+  for (const x of [-0.76, 0.76]) {
+    const curtain = createCurtain(1.02, 1.86)
+    curtain.position.set(x, 0.85, -D / 2 + 0.26)
+    curtain.rotation.x = -0.04
+    root.add(curtain)
   }
-  curtain(-0.75, '#d4c8b8')
-  curtain(0.75, '#d4c8b8')
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.4, 8), new THREE.MeshStandardMaterial({ color: '#8a8070', roughness: 0.3 }))
   rod.rotation.z = Math.PI / 2
   rod.position.set(0, 2.85, -D / 2 + 0.28)
@@ -208,61 +229,47 @@ function buildRoom() {
   }
   const railMat = new THREE.MeshStandardMaterial({ color: '#e8e0d4', roughness: 0.45, metalness: 0.05 })
 
-  // 护理床（床头朝东墙 x=W/2，每床 1.1×2.1m，距东墙 0.1m）
-  function nursingBed(bedZ) {
-    const bx = W / 2 - 0.65  // 床中心 x = 3 - 0.65 = 2.35
-    const g = new THREE.Group()
-    g.add(meshBox(1.12, 0.32, 2.18, 0, 0.16, 0, '#c4a882'))
-    g.add(meshBox(1.02, 0.14, 2.08, 0, 0.38, 0, '#faf7f0'))
-    g.add(meshBox(0.95, 0.08, 1.55, 0, 0.47, 0.2, '#e6dad0'))
-    g.add(meshBox(0.56, 0.09, 0.38, 0.06, 0.49, -0.84, '#ffffff'))
-    g.add(meshBox(0.56, 0.09, 0.38, -0.06, 0.49, -0.84, '#ffffff'))
-    // 床头板（靠东墙）
-    const head = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.6, 0.07), new THREE.MeshStandardMaterial({ color: '#b89870', roughness: 0.32 }))
-    head.position.set(0, 0.52, -1.06)
-    g.add(head)
-    // 护栏 - 两侧长边
-    function rail(rx, rz, ry) {
-      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.55, 8), railMat)
-      r.rotation.x = Math.PI / 2
-      r.position.set(rx, 0.54, rz)
-      g.add(r)
-    }
-    rail(-0.5, 0.05, 0); rail(0.5, 0.05, 0)
-    rail(-0.5, 0.42, 0); rail(0.5, 0.42, 0)
-    g.position.set(bx, 0, bedZ)
-    root.add(g)
-  }
-  nursingBed(-2.2)
-  nursingBed(2.2)
+  // 护理床（V3.1 多层被褥 + 床轮 + 护栏；床头朝北墙 z=-D/2）
+  const bedA = createPremiumBed({ fabric: '#e9e7dc', blanket: '#9ebbb7' })
+  bedA.position.set(W / 2 - 0.62, 0, -2.15)
+  root.add(bedA)
+  const bedB = createPremiumBed({ fabric: '#e2e8e4', blanket: '#b8c7c0' })
+  bedB.position.set(W / 2 - 0.62, 0, 2.15)
+  root.add(bedB)
 
-  // 床头柜（每床各一个，靠走廊侧，靠墙侧放呼叫器不另放柜）
+  // 床头柜（V3.1：木质柜 + 抽屉拉手 + 独立阅读灯 + 水杯）
   function nightstand(x, z) {
     const g = new THREE.Group()
-    g.add(meshBox(0.44, 0.56, 0.44, 0, 0.28, 0, '#bfa888'))
-    g.add(meshBox(0.36, 0.02, 0.36, 0, 0.37, 0.02, '#aa9878'))
-    // 台灯：用独立 mesh 定位，避免 g.add(...).position 改到父组导致灯偏移
-    function cyl(rt, rb, h, y, color, opts = {}) {
-      const m = new THREE.Mesh(
-        new THREE.CylinderGeometry(rt, rb, h, 16),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.5, ...opts }),
-      )
-      m.position.y = y
-      m.castShadow = true
-      g.add(m)
-      return m
-    }
-    cyl(0.07, 0.09, 0.1, 0.6, '#c8c0b4', { roughness: 0.3 })
-    cyl(0.014, 0.014, 0.18, 0.7, '#b8b0a0', { roughness: 0.3, metalness: 0.6 })
-    cyl(0.13, 0.17, 0.26, 0.76, '#f5efe4', { roughness: 0.7, emissive: '#ffcd88', emissiveIntensity: 0.42 })
-    const lampLight = new THREE.PointLight('#ffdb9e', 0.38, 2.2)
-    lampLight.position.set(0, 0.84, 0)
+    g.add(meshBox(0.46, 0.56, 0.46, 0, 0.28, 0, '#bfa888'))
+    g.add(meshBox(0.38, 0.02, 0.38, 0, 0.37, 0.02, '#aa9878'))
+    g.add(meshBox(0.30, 0.16, 0.02, 0, 0.44, 0.24, '#c9b49a'))
+    g.add(meshBox(0.14, 0.02, 0.02, 0, 0.44, 0.255, '#8d806f'))
+    const lamp = createReadingLamp()
+    lamp.position.set(-0.08, 0.57, -0.05)
+    g.add(lamp)
+    const lampLight = new THREE.PointLight('#ffdb9e', 0.42, 2.4)
+    lampLight.position.set(-0.08, 0.94, -0.05)
     g.add(lampLight)
+    const cup = createWaterCup()
+    cup.position.set(0.13, 0.57, 0.1)
+    g.add(cup)
     g.position.set(x, 0, z)
     root.add(g)
   }
-  nightstand(1.15, -2.2)
-  nightstand(1.15, 2.2)
+  nightstand(1.15, -2.15)
+  nightstand(1.15, 2.15)
+
+  // ── 室内软装：绿植 / 书本 / 挂画 ──
+  const plant = createIndoorPlant()
+  plant.position.set(-2.45, 0, 2.75)
+  root.add(plant)
+  const books = createBooks()
+  books.position.set(-1.6, 0.78, 0.1)
+  root.add(books)
+  const art = createWallArt()
+  art.position.set(-W / 2 + 0.06, 1.78, 1.05)
+  art.rotation.y = Math.PI / 2
+  root.add(art)
 
   // 圆桌（房间中央偏西）
   const tableGrp = new THREE.Group()
@@ -455,7 +462,7 @@ function init3D() {
   camera.lookAt(0.9, 0.8, -0.7)
 
   controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.set(0.9, 0.8, -0.6)
+  controls.target.copy(OVERVIEW_TARGET)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
   controls.minDistance = 0.8
@@ -464,12 +471,14 @@ function init3D() {
   controls.maxPolarAngle = Math.PI * 0.86
   controls.update()
 
+  walkController = new RoomWalkController(camera, renderer.domElement, canWalkTo)
   raycaster = new THREE.Raycaster()
   pointer = new THREE.Vector2()
 
   renderer.domElement.addEventListener('click', onSensorClick)
   renderer.domElement.addEventListener('pointermove', onSensorHover)
   window.addEventListener('resize', onResize)
+  window.addEventListener('keydown', onViewKeyDown)
 
   buildRoom()
 
@@ -479,12 +488,61 @@ function init3D() {
 function animate() {
   if (disposed) return
   frameId = requestAnimationFrame(animate)
-  controls.update()
-  // 限制相机始终在房间内部，避免穿墙看到外表面
-  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -2.7, 2.7)
-  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.6, 3.6)
-  camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.55, 2.75)
+  const dt = Math.min(0.05, clock.getDelta())
+  if (cameraTween) {
+    cameraTween.t = Math.min(1, cameraTween.t + dt / cameraTween.duration)
+    const k = cameraTween.t * cameraTween.t * (3 - 2 * cameraTween.t)
+    camera.position.lerpVectors(cameraTween.fromPos, cameraTween.toPos, k)
+    controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, k)
+    camera.lookAt(controls.target)
+    if (cameraTween.t >= 1) cameraTween = null
+  }
+  if (walkController?.enabled) {
+    walkController.update(dt)
+  } else {
+    controls.update()
+    // 限制相机始终在房间内部，避免穿墙看到外表面
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -2.7, 2.7)
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -3.6, 3.6)
+    camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.55, 2.75)
+  }
   renderer.render(scene, camera)
+}
+
+function flyTo(position, target, duration = 0.85) {
+  cameraTween = {
+    fromPos: camera.position.clone(), toPos: position.clone(),
+    fromTarget: controls.target.clone(), toTarget: target.clone(),
+    t: 0, duration,
+  }
+}
+
+function setViewMode(mode) {
+  if (!camera || !renderer || disposed) return
+  viewMode.value = mode
+  if (mode === 'walk') {
+    controls.enabled = false
+    walkController.enter(new THREE.Vector3(-1.9, 1.55, 2.9), new THREE.Vector3(1.2, 0.9, -1.4))
+    return
+  }
+  if (walkController?.enabled) walkController.exit()
+  controls.enabled = true
+  const views = {
+    overview: [OVERVIEW_POS, OVERVIEW_TARGET],
+    bed: [new THREE.Vector3(-0.2, 1.85, -1.4), new THREE.Vector3(2.1, 0.7, -2.0)],
+    leisure: [new THREE.Vector3(0.6, 1.95, 2.6), new THREE.Vector3(-1.7, 0.75, 0.1)],
+    device: [new THREE.Vector3(-1.2, 1.75, 1.5), new THREE.Vector3(-2.7, 2.4, -3.7)],
+  }
+  const v = views[mode] || views.overview
+  flyTo(v[0], v[1])
+}
+
+function onViewKeyDown(event) {
+  if (!walkController?.enabled) return
+  if (event.code === 'Escape') {
+    event.preventDefault()
+    setViewMode('overview')
+  }
 }
 
 function onSensorClick(event) {
@@ -525,11 +583,15 @@ function destroy3D() {
   disposed = true
   cancelAnimationFrame(frameId)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('keydown', onViewKeyDown)
   if (renderer) {
     renderer.domElement.removeEventListener('click', onSensorClick)
     renderer.domElement.removeEventListener('pointermove', onSensorHover)
     renderer.domElement.remove()
   }
+  walkController?.dispose()
+  walkController = null
+  cameraTween = null
   controls?.dispose()
   // 释放室内自行创建的几何体与材质，避免反复进出房间累积显存
   if (scene) {
@@ -569,6 +631,8 @@ watch(() => state.roomViewId, async (id) => {
   if (!id) return
   disposed = false
   selectedSensor.value = ''
+  viewMode.value = 'overview'
+  clock = new THREE.Clock()
   await boot()
 
   pollTimer = setInterval(async () => {
@@ -603,6 +667,17 @@ onBeforeUnmount(() => { destroy3D() })
       </div>
 
       <div ref="host" class="rv-3d"></div>
+
+      <div class="rv-viewbar">
+        <button v-for="v in [
+          { id: 'overview', label: '房间总览' },
+          { id: 'walk', label: '进入房间' },
+          { id: 'bed', label: '床位视角' },
+          { id: 'leisure', label: '休闲区视角' },
+          { id: 'device', label: '设备视角' },
+        ]" :key="v.id" :class="{ active: viewMode === v.id }" @click="setViewMode(v.id)">{{ v.label }}</button>
+        <span v-if="viewMode === 'walk'" class="rv-walk-hint">WASD 移动 · 拖动观察 · Esc 返回</span>
+      </div>
 
       <transition name="sensor-pop">
         <div v-if="selectedSensor" class="rv-sensor-pop">
@@ -655,8 +730,17 @@ onBeforeUnmount(() => { destroy3D() })
 .rv-name { font-size: 12.5px; color: #fff; }
 .rv-care { font-size: 10px; padding: 1px 8px; border-radius: 8px; background: rgba(139,92,246,0.12); color: #a78bfa; border: 1px solid rgba(139,92,246,0.2); }
 
-.rv-3d { width: 100%; height: 420px; border-radius: 18px; overflow: hidden; margin-bottom: 12px; background: #0b1120; cursor: grab; }
+.rv-3d { width: 100%; height: 420px; border-radius: 18px; overflow: hidden; margin-bottom: 8px; background: #0b1120; cursor: grab; }
 .rv-3d canvas { display: block; }
+.rv-viewbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.rv-viewbar button {
+  padding: 5px 11px; border-radius: 9px; font-size: 11.5px; cursor: pointer;
+  color: #cbd5e1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+  transition: all 0.2s ease;
+}
+.rv-viewbar button:hover { color: #fff; border-color: rgba(94,211,239,0.55); }
+.rv-viewbar button.active { color: #fff; background: rgba(34,211,238,0.18); border-color: rgba(94,211,239,0.7); }
+.rv-walk-hint { margin-left: auto; font-size: 11px; color: #7dd3fc; }
 
 .rv-sensor-pop { padding: 14px 16px; border-radius: 14px; background: rgba(139,92,246,0.1); border: 1px solid rgba(139,92,246,0.25); margin-bottom: 14px; }
 .rv-pop-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

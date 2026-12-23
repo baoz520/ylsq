@@ -1,0 +1,34 @@
+{
+  "fullFrame": {
+    "frame": 90,
+    "calls": 5494,
+    "triangles": 1624486,
+    "points": 0,
+    "lines": 0
+  },
+  "steadyFrame": {
+    "frame": 91,
+    "calls": 2876,
+    "triangles": 831526,
+    "points": 0,
+    "lines": 0
+  },
+  "fullMs": 27.88,
+  "steadyMs": 16.6,
+  "memory": {
+    "geometries": 2084,
+    "textures": 42
+  },
+  "meshes": 2866,
+  "castShadow": 2618,
+  "materials": 208,
+  "geometries": 2084,
+  "multiMat": 0,
+  "pixelRatio": 1,
+  "size": [
+    914,
+    630
+  ],
+  "shadowEnabled": true,
+  "shadowAutoUpdate": false
+}

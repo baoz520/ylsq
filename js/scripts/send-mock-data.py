@@ -1,4 +1,4 @@
-"""
+r"""
 馨福颐养社区 · 数字孪生 — 模拟数据发送小程序
 
 用途：向 Python 后端 API 定时发送模拟的传感器遥测数据、告警和呼叫，
@@ -34,6 +34,9 @@ import urllib.request
 
 API_BASE = "http://127.0.0.1:5000"
 
+# 后端除 health/login/status 外都需要 JWT；mock 以 twin 身份登录后带 token 访问。
+_AUTH_TOKEN = ""
+
 # 模拟房间列表（与前端一致）
 ROOMS = [
     "A-101", "A-102", "A-103", "A-104", "A-105",
@@ -56,15 +59,40 @@ ALERT_TYPES = [
 _alert_idx = 0
 
 
-def http_post(path, payload=None):
-    url = API_BASE + path
-    data = json.dumps(payload or {}).encode("utf-8")
+def _headers():
+    headers = {"Content-Type": "application/json"}
+    if _AUTH_TOKEN:
+        headers["Authorization"] = f"Bearer {_AUTH_TOKEN}"
+    return headers
+
+
+def login():
+    """以 twin 身份登录，取得后续接口所需的 JWT。返回是否成功。"""
+    global _AUTH_TOKEN
+    data = json.dumps({"username": "twin", "password": "12345", "system": "twin"}).encode("utf-8")
     req = urllib.request.Request(
-        url,
+        API_BASE + "/api/auth/login",
         data=data,
         headers={"Content-Type": "application/json"},
         method="POST",
     )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        token = payload.get("token") or payload.get("access_token") or ""
+        if token:
+            _AUTH_TOKEN = token
+            return True
+        print(f"  [登录失败] 响应中没有 token: {str(payload)[:120]}")
+    except Exception as e:
+        print(f"  [登录失败] {e}")
+    return False
+
+
+def http_post(path, payload=None):
+    url = API_BASE + path
+    data = json.dumps(payload or {}).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=_headers(), method="POST")
     try:
         with urllib.request.urlopen(req, timeout=5) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -79,12 +107,54 @@ def http_post(path, payload=None):
 
 def http_get(path):
     url = API_BASE + path
+    req = urllib.request.Request(url, headers=_headers(), method="GET")
     try:
-        with urllib.request.urlopen(url, timeout=5) as resp:
+        with urllib.request.urlopen(req, timeout=5) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except Exception as e:
         print(f"  [错误] GET {path} -> {e}")
         return None
+
+
+def http_get_quiet(path):
+    """带 token 的静默 GET，失败返回 None。"""
+    global _AUTH_TOKEN
+    req = urllib.request.Request(API_BASE + path, headers=_headers(), method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
+def wait_for_backend(timeout=90):
+    """等待后端就绪：先探 health（公开），再登录拿 token，最后取房间列表。"""
+    deadline = time.time() + timeout
+    attempt = 0
+    while time.time() < deadline:
+        # 1) 后端进程是否起来（公开接口，无需 token）
+        health = None
+        try:
+            with urllib.request.urlopen(API_BASE + "/api/health", timeout=3) as resp:
+                health = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            pass
+        if health is not None:
+            # 2) 登录拿 token（后端刚起来时账号库可能还在初始化，失败就重试）
+            if not _AUTH_TOKEN and not login():
+                health = None
+        if health is not None and _AUTH_TOKEN:
+            # 3) 取房间列表，必须是非空 list 且元素是带 id 的 dict
+            rooms = http_get_quiet("/api/rooms")
+            if isinstance(rooms, list) and rooms and isinstance(rooms[0], dict) and "id" in rooms[0]:
+                return rooms
+        if attempt == 0:
+            print("后端尚未就绪，等待启动（最多 90 秒）...")
+        if attempt % 10 == 9:
+            print(f"  仍在等待后端... 已等 {int(time.time() - (deadline - timeout))} 秒")
+        attempt += 1
+        time.sleep(2)
+    return None
 
 
 def send_telemetry(room_id):
@@ -155,7 +225,7 @@ def main():
     API_BASE = args.api_base
 
     target_rooms = args.rooms if args.rooms else ROOMS
-    all_rooms = http_get("/api/rooms") or []
+    all_rooms = wait_for_backend() or []
     existing_ids = {r["id"] for r in all_rooms}
     target_rooms = [r for r in target_rooms if r in existing_ids]
     if not target_rooms:

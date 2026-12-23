@@ -1,0 +1,19 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "调试后端 app.py (5000/8888)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "D:\\ylsq\\js\\backend\\app.py",
+      "cwd": "D:\\ylsq\\js\\backend",
+      "python": "C:\\Users\\Baoz\\AppData\\Local\\Python\\bin\\python.exe",
+      "console": "integratedTerminal",
+      "justMyCode": false,
+      "env": {
+        "ADMIN_INITIAL_PASSWORD": "12345",
+        "TWIN_INITIAL_PASSWORD": "12345"
+      }
+    }
+  ]
+}

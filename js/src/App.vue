@@ -8,11 +8,12 @@ import SafetyPanel from './components/SafetyPanel.vue'
 import ServicePanel from './components/ServicePanel.vue'
 import AnalysisPanel from './components/AnalysisPanel.vue'
 import RoomSensorView from './components/RoomSensorView.vue'
+import BackendSettings from './components/BackendSettings.vue'
 import { buildings, campus, kpi, roofInfos, roomMap } from './data/community'
-import { login as apiLogin, fetchMe, logout as apiLogout, getToken, clearToken } from './data/api'
+import { api, login as apiLogin, fetchMe, logout as apiLogout, getToken, clearToken } from './data/api'
 import { useTwin, startTwin, stopTwin } from './composables/useTwin'
 
-const { state, setModule, openAlerts, notify, openRoofInfo, closeRoofInfo, selectRoom } = useTwin()
+const { state, setModule, openAlerts, notify, closeTcpPopup, openRoofInfo, closeRoofInfo, selectRoom } = useTwin()
 
 // ── 账号密码登录（数字孪生系统）──
 const authReady = ref(false)
@@ -22,6 +23,21 @@ const loginPassword = ref('')
 const loginError = ref('')
 const loginBusy = ref(false)
 const currentUser = ref(null)
+
+// ── 后端发送设置（点击数据转发至另一台设备）──
+const showSettings = ref(false)
+const outboundEnabled = ref(false)
+
+async function refreshOutboundFlag() {
+  try {
+    const data = await api.getOutboundConfig()
+    outboundEnabled.value = Boolean(data?.config?.enabled)
+  } catch (_) { /* 后端未连接时保持关闭状态 */ }
+}
+
+function onOutboundSaved(config) {
+  outboundEnabled.value = Boolean(config?.enabled)
+}
 
 async function handleLogin() {
   if (loginBusy.value) return
@@ -37,6 +53,7 @@ async function handleLogin() {
     authenticated.value = true
     loginPassword.value = ''
     await startTwin()
+    refreshOutboundFlag()
   } catch (err) {
     loginError.value = err.message || '登录失败'
   } finally {
@@ -238,6 +255,7 @@ onMounted(async () => {
       currentUser.value = await fetchMe()
       authenticated.value = true
       await startTwin()
+      refreshOutboundFlag()
     } catch (_) {
       clearToken()
       authenticated.value = false
@@ -366,6 +384,20 @@ const alertResidents = computed(() => {
           <span class="pulse"></span>
           待处置 {{ openAlerts.length }}
         </button>
+        <button
+          class="settings-btn"
+          :class="{ on: outboundEnabled }"
+          type="button"
+          title="后端发送设置"
+          aria-label="后端发送设置"
+          @click="showSettings = true"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.98 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.98a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 8.98 4.6h.08A1.7 1.7 0 0 0 10.1 3.04V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z" />
+          </svg>
+          <i v-if="outboundEnabled" class="settings-on-dot" aria-hidden="true"></i>
+        </button>
       </div>
     </header>
 
@@ -468,7 +500,20 @@ const alertResidents = computed(() => {
       <div v-if="state.toast" class="toast mg-toast">{{ state.toast }}</div>
     </transition>
 
+    <transition name="tcp-pop">
+      <div v-if="state.tcpPopup" class="tcp-popup" :class="state.tcpPopup.kind === 'door' ? ('door-' + state.tcpPopup.doorState) : ''" role="status" aria-live="polite">
+        <div class="tcp-popup-head">
+          <span class="tcp-popup-title">{{ state.tcpPopup.kind === 'door' ? '🚪 门磁状态' : '📡 后端收到 TCP 消息' }}</span>
+          <span class="tcp-popup-time">{{ state.tcpPopup.time }}</span>
+          <button class="tcp-popup-close" @click="closeTcpPopup" aria-label="关闭">✕</button>
+        </div>
+        <div class="tcp-popup-body">{{ state.tcpPopup.text }}</div>
+      </div>
+    </transition>
+
     <RoomSensorView />
+
+    <BackendSettings v-if="showSettings" @close="showSettings = false" @saved="onOutboundSaved" />
 
     <transition name="emergency-pop">
       <div v-if="state.emergencyAlert" class="emergency-backdrop" @click.self="closeEmergency">

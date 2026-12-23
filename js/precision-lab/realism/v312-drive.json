@@ -1,0 +1,54 @@
+{
+  "dt": 0.05,
+  "simulatedSeconds": 819.999999999802,
+  "laps": [
+    {
+      "route": "ring-inner",
+      "totalDistance": 2481.8,
+      "laps": 3.48,
+      "stoppedFrames": 100,
+      "visible": true,
+      "speed": 3.2
+    },
+    {
+      "route": "ring-inner",
+      "totalDistance": 2747.5,
+      "laps": 3.85,
+      "stoppedFrames": 0,
+      "visible": true,
+      "speed": 3.5
+    },
+    {
+      "route": "ring-inner",
+      "totalDistance": 2593.2,
+      "laps": 3.63,
+      "stoppedFrames": 0,
+      "visible": true,
+      "speed": 3.3
+    },
+    {
+      "route": "ring-outer",
+      "totalDistance": 2430.2,
+      "laps": 3.29,
+      "stoppedFrames": 0,
+      "visible": true,
+      "speed": 3.1
+    },
+    {
+      "route": "ring-outer",
+      "totalDistance": 2356.5,
+      "laps": 3.19,
+      "stoppedFrames": 0,
+      "visible": true,
+      "speed": 3
+    }
+  ],
+  "vehicleCollisions": 0,
+  "pedestrianCollisions": 0,
+  "roadOutOfBounds": 0,
+  "stoppedFrames": 100,
+  "turnFrames": 5138,
+  "maxSpeed": 3.5,
+  "vehiclePairs": [],
+  "successfulThreeLaps": true
+}

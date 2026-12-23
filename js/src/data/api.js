@@ -38,7 +38,30 @@ async function fetchJson(path, options = {}) {
     ...authHeaders(),
     ...(options.headers || {}),
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
+  // 单次请求超时保护：后端短暂卡顿时不至于让请求无限挂起、越积越多
+  const timeoutMs = options.timeout || 8000
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
+  let res
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      signal: controller ? controller.signal : options.signal,
+    })
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      const e = new Error(`API ${path} 请求超时（${timeoutMs}ms）`)
+      e.timeout = true
+      throw e
+    }
+    throw err
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+  // 后端在令牌剩余有效期不足一半时会随响应下发新令牌，这里自动续期
+  const freshToken = res.headers.get('X-Refresh-Token')
+  if (freshToken) setToken(freshToken)
   if (res.status === 401) {
     clearToken()
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('twin-auth-expired'))
@@ -154,4 +177,25 @@ export const api = {
     const qs = new URLSearchParams(params).toString()
     return fetchJson(`/api/risk/heatmap${qs ? '?' + qs : ''}`)
   },
+  // 后端主动发送（点击数据转发至另一台设备）
+  getOutboundConfig: () => fetchJson('/api/outbound/config'),
+  saveOutboundConfig: (config) =>
+    fetchJson('/api/outbound/config', {
+      method: 'POST',
+      body: JSON.stringify(config),
+    }),
+  testOutbound: (config) =>
+    fetchJson('/api/outbound/test', {
+      method: 'POST',
+      body: JSON.stringify(config || {}),
+      timeout: 12000,
+    }),
+  getOutboundLogs: () => fetchJson('/api/outbound/logs'),
+  // 上报点击数据：后端按配置转发给另一台设备（静默失败，不阻塞交互）
+  reportClick: (data) =>
+    fetchJson('/api/click', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      timeout: 5000,
+    }),
 }

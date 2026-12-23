@@ -1,0 +1,155 @@
+{
+  "baseline": {
+    "meshes": 6785,
+    "vehicles": 5,
+    "trees": 75
+  },
+  "rounds": [
+    {
+      "i": 1,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 2,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 3,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 4,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 5,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 6,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 7,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 8,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 9,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    },
+    {
+      "i": 10,
+      "inFloor": {
+        "meshes": 7290,
+        "vehicles": 5,
+        "trees": 75
+      },
+      "back": {
+        "meshes": 6785,
+        "vehicles": 5,
+        "trees": 75,
+        "conflicts": 0
+      }
+    }
+  ],
+  "anomalies": [],
+  "resourceDrift": {
+    "meshesFirst": 6785,
+    "meshesLast": 6785
+  },
+  "errors": []
+}

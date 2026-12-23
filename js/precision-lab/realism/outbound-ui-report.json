@@ -1,0 +1,90 @@
+{
+  "results": [
+    {
+      "name": "右上角存在设置图标",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "设置图标位于右上角区域",
+      "pass": true,
+      "detail": "{\"x\":1544,\"y\":13.5,\"width\":36,\"height\":36}"
+    },
+    {
+      "name": "点击图标打开后端发送设置弹窗",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "弹窗标题正确",
+      "pass": true,
+      "detail": "后端发送设置"
+    },
+    {
+      "name": "存在“接收到的告警一并转发”开关且默认开启",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "保存设置成功提示",
+      "pass": true,
+      "detail": "设置已保存，点击转发已开启（TCP 127.0.0.1:19011）"
+    },
+    {
+      "name": "测试发送成功提示",
+      "pass": true,
+      "detail": "测试消息已发送到 TCP 127.0.0.1:19011（22ms），请查看接收设备是否收到"
+    },
+    {
+      "name": "接收设备收到 test 消息",
+      "pass": true,
+      "detail": "[{\"type\":\"test\",\"ts\":\"2026-12-19 15:12:12\",\"source\":\"twin-backend\",\"message\":\"这是一条来自数字孪生后端的测试消息\"}]"
+    },
+    {
+      "name": "弹窗内显示发送记录",
+      "pass": true,
+      "detail": "logs=15"
+    },
+    {
+      "name": "弹窗已关闭",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "设置图标显示已开启指示点",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "点击楼栋/楼层/房间已转发到接收设备",
+      "pass": true,
+      "detail": "building,floor,room"
+    },
+    {
+      "name": "房间点击消息带房间快照",
+      "pass": true,
+      "detail": "{\"roomId\":\"A-101\",\"room\":\"A-101\"}"
+    },
+    {
+      "name": "告警流转点击已转发",
+      "pass": true,
+      "detail": "3->4"
+    },
+    {
+      "name": "重新打开设置回显已保存配置",
+      "pass": true,
+      "detail": "127.0.0.1:19011"
+    },
+    {
+      "name": "弹窗未超出视口",
+      "pass": true,
+      "detail": "{\"x\":450,\"y\":20,\"width\":700,\"height\":860}"
+    },
+    {
+      "name": "浏览器控制台无错误",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "receivedCount": 5
+}

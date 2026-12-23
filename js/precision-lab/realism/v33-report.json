@@ -1,0 +1,190 @@
+{
+  "shots": [
+    "v33-01-campus-overview.png",
+    "v33-02-garden-ring.png",
+    "v33-03-bench-seated.png",
+    "v33-04-pergola-rest.png",
+    "v33-05-pond-viewers.png",
+    "v33-06-corridor-north.png",
+    "v33-07-corridor-south.png",
+    "v33-08-axis-gate.png",
+    "v33-09-activity-center.png",
+    "v33-10-gateball-spectators.png",
+    "v33-11-horticulture.png",
+    "v33-12-link-west.png"
+  ],
+  "errors": [],
+  "views": [
+    {
+      "name": "v33-02-garden-ring.png",
+      "target": [
+        0,
+        1.2,
+        32
+      ],
+      "camera": [
+        15,
+        11,
+        57
+      ]
+    },
+    {
+      "name": "v33-03-bench-seated.png",
+      "target": [
+        14.6,
+        0.9,
+        32
+      ],
+      "camera": [
+        20.5,
+        2.3,
+        36
+      ]
+    },
+    {
+      "name": "v33-04-pergola-rest.png",
+      "target": [
+        -24,
+        1,
+        32
+      ],
+      "camera": [
+        -15.5,
+        2.6,
+        35.8
+      ]
+    },
+    {
+      "name": "v33-05-pond-viewers.png",
+      "target": [
+        2.2,
+        1,
+        40.2
+      ],
+      "camera": [
+        -4,
+        2.4,
+        46.5
+      ]
+    },
+    {
+      "name": "v33-06-corridor-north.png",
+      "target": [
+        0,
+        1.3,
+        -25
+      ],
+      "camera": [
+        6.8,
+        2.5,
+        -20.5
+      ]
+    },
+    {
+      "name": "v33-07-corridor-south.png",
+      "target": [
+        -0.4,
+        1.2,
+        64
+      ],
+      "camera": [
+        6.8,
+        2.3,
+        67.5
+      ]
+    },
+    {
+      "name": "v33-08-axis-gate.png",
+      "target": [
+        1.5,
+        1.2,
+        81
+      ],
+      "camera": [
+        8.5,
+        3.4,
+        87.5
+      ]
+    },
+    {
+      "name": "v33-09-activity-center.png",
+      "target": [
+        42,
+        1.1,
+        36
+      ],
+      "camera": [
+        48,
+        2.8,
+        41.5
+      ]
+    },
+    {
+      "name": "v33-10-gateball-spectators.png",
+      "target": [
+        24.2,
+        1,
+        55.2
+      ],
+      "camera": [
+        16.5,
+        3,
+        50
+      ]
+    },
+    {
+      "name": "v33-11-horticulture.png",
+      "target": [
+        -52.8,
+        1,
+        27.4
+      ],
+      "camera": [
+        -45.5,
+        2.8,
+        33.5
+      ]
+    },
+    {
+      "name": "v33-12-link-west.png",
+      "target": [
+        0,
+        1.2,
+        -29
+      ],
+      "camera": [
+        8,
+        3.2,
+        -23.5
+      ]
+    }
+  ],
+  "meshes": 2866,
+  "peopleTotal": 46,
+  "walkers": 15,
+  "seated": 18,
+  "standing": 13,
+  "offGround": [],
+  "conflicts": 0,
+  "walkerMaxMove12s": [
+    6.48,
+    6.99,
+    8.48,
+    6.24,
+    7.23,
+    9.23,
+    5.98,
+    6.23,
+    8.73,
+    8.97,
+    6.86,
+    8.23,
+    6.41,
+    7.17,
+    3.33
+  ],
+  "stuckWalkers": [],
+  "afterAdvanceOffGround": 0,
+  "fpsPeopleVisible": 64.9,
+  "fpsPeopleHidden": 68.8
+}

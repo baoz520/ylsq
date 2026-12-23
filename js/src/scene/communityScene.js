@@ -1,4 +1,25 @@
 import * as THREE from 'three'
+import { buildFacadeV3 } from './architecture/facadeV3.js'
+// V3.1 生活场景：人物 / 景观，均不参与业务拾取（userData.decorative）
+import { PeopleSystem } from './life/PeopleSystem.js'
+import { createHuman } from './life/HumanModel.js'
+import {
+  createLandscapeTree, createGardenBench, createPergola, createFlowerBed,
+} from './landscape/LifeLandscape.js'
+// V3.1.1 场景结构修复：楼层归属 / 地面检测 / 空间占用 / 座椅锚点
+import { GroundSystem } from './core/GroundSystem.js'
+import { SpatialPlacement } from './core/SpatialPlacement.js'
+import { FloorStructureManager } from './core/FloorStructureManager.js'
+import { createSeatAnchor, bindHumanToSeat } from './core/SeatBinding.js'
+// V3.1.2 园区空间冲突修复：禁种区域 / 树冠半径 / 真实车道 / 动态车辆
+import { placeTreeSafely, getTreeCrownRadius } from './core/VegetationGuard.js'
+import {
+  ROADS, WALKWAYS, GARDEN_RING, RECT_ZONES, CIRCLE_ZONES, GRASS_AREAS, CORNER_PATCHES,
+  segmentPlate, createVegetationGuard, roadsideTreeOrigins, buildLanePoints,
+  makeOccupancyValidator, auditRoutes, auditVegetation,
+} from './core/SiteLayout.js'
+import { TrafficSystem } from './traffic/TrafficSystem.js'
+import { createCar, WHEEL_RADIUS } from './traffic/CarModel.js'
 // 真实度增强：纯叠加，不改动下方任何原有建模逻辑与返回契约
 import { enhanceCommunity } from './realismDetails.js'
 // 楼层内景由 SceneView 运行时创建，单独暴露增强入口（纯叠加，不改下方任何原有逻辑）
@@ -67,18 +88,59 @@ function gableRoof(parent, w, d, h, x, y, z, color) {
   return mesh
 }
 
-function tree(parent, x, z, size = 1) {
-  cyl(parent, 0.26 * size, 3.2 * size, x, 1.6 * size, z, '#4b3c2c')
-  const crownColor = ['#337862', '#2b6350', '#3f8a6b'][Math.floor((x * 7 + z * 3) % 3 + 3) % 3]
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1 * size, 1), mat(crownColor))
-  crown.position.set(x, 4.1 * size, z)
-  crown.scale.set(1, 1.15, 1)
-  crown.castShadow = true
-  parent.add(crown)
-  const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 * size, 1), mat(crownColor))
-  crown2.position.set(x + 0.9 * size, 3.2 * size, z - 0.6 * size)
-  crown2.castShadow = true
-  parent.add(crown2)
+// V3.1.2：旧低模树生成器已移除。全园区树木统一由 plantTree / plantVegetation 生成，
+// 使用 createLandscapeTree 的 TreeRoot 结构，避免旧版树冠被 realismDetails 二次叠加出横向叶团。
+// 每棵树先完成旋转与缩放，再计算真实树冠范围并进行合法位置检测。
+function plantTree(parent, x, z, size, seed, guard, groundSystem, stats) {
+  const g = createLandscapeTree(seed)
+  g.position.set(x, 0, z)
+  g.scale.setScalar(size)
+  g.traverse((o) => { if (o.isMesh) o.raycast = () => {} })
+  parent.add(g)
+  g.updateWorldMatrix(true, true)
+
+  const crownRadius = getTreeCrownRadius(g)
+  const origin = g.getWorldPosition(new THREE.Vector3())
+
+  if (!placeTreeSafely(g, guard, groundSystem, { zone: 'outdoor', referenceY: 0, maxDistance: 5 })) {
+    parent.remove(g)
+    stats.removed++
+    return null
+  }
+
+  const placed = g.getWorldPosition(new THREE.Vector3())
+  if (Math.hypot(placed.x - origin.x, placed.z - origin.z) > 0.05) stats.relocated++
+  stats.placed++
+  stats.maxCrownRadius = Math.max(stats.maxCrownRadius, crownRadius)
+  return g
+}
+
+// 原有近景树位置（V3.1 的 18 棵高细节乔木），作为重新安置的起点
+const LEGACY_TREE_SPOTS = [
+  [-25, -32, 0.9], [25, -32, 0.9], [-25, -3, 0.9], [25, -3, 0.9],
+  [-33, 10, 0.8], [33, 10, 0.8], [-33, 46, 0.8], [33, 46, 0.8],
+  [-14, 52, 0.85], [14, 52, 0.85], [-68, 12, 0.85], [68, 12, 0.85],
+  [-64, 84, 0.8], [64, 66, 0.8], [-38, 82, 0.8], [24, 68, 0.8],
+  [0, 16, 0.75], [0, 48, 0.75],
+]
+
+function plantVegetation(parent, guard, groundSystem, anchors) {
+  const stats = { placed: 0, relocated: 0, removed: 0, maxCrownRadius: 0, candidates: 0 }
+  // 按真实道路中心线切线/法线生成两侧行道树候选（支持斜向与折线路径）
+  const origins = roadsideTreeOrigins(ROADS, 11, 3.0, 0.5)
+  const spots = [
+    ...origins.map((o, i) => ({ x: o.x, z: o.z, size: 0.85, seed: 4100 + i, from: 'roadside' })),
+    ...LEGACY_TREE_SPOTS.map(([x, z, size], i) => ({ x, z, size, seed: 2300 + i, from: 'legacy' })),
+  ]
+  stats.candidates = spots.length
+  for (const s of spots) {
+    const t = plantTree(parent, s.x, s.z, s.size, s.seed, guard, groundSystem, stats)
+    if (!t) continue
+    // 不覆盖 TreeRoot 名称：树干/树枝/树冠/树根保持同一个可识别的根节点
+    t.userData.treeId = `landscape-tree-${anchors.trees.length}`
+    anchors.trees.push(t)
+  }
+  return stats
 }
 
 function shrub(parent, x, z, r = 0.8, color = '#316653') {
@@ -88,6 +150,44 @@ function shrub(parent, x, z, r = 0.8, color = '#316653') {
   m.castShadow = true
   parent.add(m)
   return m
+}
+
+// ── V3.1 生活场景构件：与老生成器互斥，同一位置只保留一套 ──
+// V3.1.2：树木生成统一到 plantTree()，此处只保留长椅 / 花坛等景观构件。
+function lifeBench(parent, x, z, angle = 0) {
+  const g = createGardenBench()
+  g.rotation.y = angle
+  g.position.set(x, 0, z)
+  g.traverse((o) => { if (o.isMesh) o.raycast = () => {} })
+  parent.add(g)
+  return g
+}
+
+function lifeFlowerBed(parent, x, z, seed) {
+  const g = createFlowerBed(seed)
+  g.position.set(x, 0, z)
+  g.traverse((o) => { if (o.isMesh) o.raycast = () => {} })
+  parent.add(g)
+  return g
+}
+
+// 静态轮椅：椅架 + 大轮 + 踏板，供护理人员推行的场景展示（装饰模型）
+function wheelchair(parent, x, z, angle = 0) {
+  const g = new THREE.Group()
+  box(g, 0.56, 0.08, 0.56, 0, 0.52, 0, '#9aa6ad')
+  box(g, 0.56, 0.5, 0.07, 0, 0.8, -0.27, '#87939b')
+  for (const s of [-1, 1]) {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.035, 8, 24), mat('#3d4449'))
+    wheel.position.set(s * 0.33, 0.34, 0)
+    g.add(wheel)
+    box(g, 0.05, 0.42, 0.05, s * 0.3, 0.76, 0.2, '#87939b')
+    box(g, 0.14, 0.04, 0.3, s * 0.14, 0.2, 0.42, '#6f7a80')
+  }
+  g.rotation.y = angle
+  g.position.set(x, 0, z)
+  g.traverse((o) => { if (o.isMesh) o.raycast = () => {} })
+  parent.add(g)
+  return g
 }
 
 function person(parent, x, z, color = '#7d8fa0', scale = 1) {
@@ -149,6 +249,7 @@ function bench(parent, x, z, angle = 0) {
   g.rotation.y = angle
   g.position.set(x, 0, z)
   parent.add(g)
+  return g
 }
 
 function lamp(parent, x, z) {
@@ -158,10 +259,11 @@ function lamp(parent, x, z) {
   parent.add(head)
 }
 
-// 风雨连廊（沿 Z 轴）
+// 风雨连廊（沿 Z 轴）；返回廊下长椅列表，供人物就座绑定
 function pergola(parent, cx, cz, length) {
   const width = 5
   const height = 3.0
+  const seats = []
   for (let i = -length / 2; i <= length / 2; i += 3.4) {
     for (const s of [-1, 1]) {
       cyl(parent, 0.15, height, cx + s * (width / 2 - 0.35), height / 2, cz + i, '#5c4630')
@@ -175,30 +277,58 @@ function pergola(parent, cx, cz, length) {
   }
   // 廊下座椅
   for (let i = -length / 2 + 4; i < length / 2; i += 10) {
-    bench(parent, cx - 1.4, cz + i, Math.PI / 2)
+    const seat = bench(parent, cx - 1.4, cz + i, Math.PI / 2)
+    seat.name = `corridor-bench-${seats.length}`
+    seats.push(seat)
   }
+  return seats
+}
+
+// 花园环道弧线采样点：[半径, 起始角°, 终止角°] → [[x, z], ...]，角度以 (0,32) 为圆心、+x 为 0°、+z 为 90°
+function ringArc(radius, fromDeg, toDeg, stepDeg = 10) {
+  const points = []
+  for (let a = fromDeg; a <= toDeg; a += stepDeg) {
+    const rad = a * Math.PI / 180
+    points.push([+(Math.cos(rad) * radius).toFixed(2), +(32 + Math.sin(rad) * radius).toFixed(2)])
+  }
+  return points
 }
 
 // -------------------------------------------------- 场地
-function buildSite(root) {
+function buildSite(root, groundSystem, placement) {
+  // V3.1.1：只注册「允许通行」的实际地面 Mesh，绝不注册整个 scene 或景观组，
+  // 也不会把树冠、凉亭顶、花坛顶、桌面、建筑屋顶当作落脚面。
+  const reg = (mesh) => {
+    if (groundSystem) groundSystem.register(mesh, 'outdoor')
+    return mesh
+  }
+  // V3.1.2：机动车道路面单独收集，稍后注册到 'vehicle-road' 供车辆地面检测使用
+  const roadSurfaces = []
+
   const ground = plate(root, 320, 300, 0, -0.06, 4, '#313f57')
   ground.receiveShadow = true
-  plate(root, 244, 224, 0, 0, 4, '#384e49')
+  reg(plate(root, 244, 224, 0, 0, 4, '#384e49'))
 
-  // 环路
-  for (const [w, d, x, z] of [[196, 7, 0, -80], [196, 7, 0, 88], [7, 168, -98, 4], [7, 168, 98, 4]]) {
-    plate(root, w, d, x, 0.02, z, '#3d4a66')
+  // 环路：plate 参数与 SiteLayout.ROADS 中心线/宽度完全同源
+  for (const road of ROADS) {
+    const p = segmentPlate(road, true)
+    roadSurfaces.push(reg(plate(root, p.w, p.d, p.x, p.y, p.z, p.color)))
   }
-  // 中轴步道（避开中央疗愈花园）
-  plate(root, 7, 50, 0, 0.035, -13, '#4f4a79')
-  plate(root, 7, 34, 0, 0.035, 69, '#4f4a79')
-  // 东西向连接步道
-  plate(root, 150, 4, 0, 0.035, -30, '#4f4a79')
-  plate(root, 150, 4, 0, 0.035, 8, '#4f4a79')
+  // V3.1.2：四个转角的路口加宽铺装，补齐直角转弯时车身对角扫过的可通行路面
+  for (const patch of CORNER_PATCHES) {
+    roadSurfaces.push(reg(plate(root, patch.size, patch.size, patch.x, 0.022, patch.z, '#3d4a66')))
+  }
+  // 中轴步道与东西向连接步道：与 SiteLayout.WALKWAYS 同源
+  for (const w of WALKWAYS) {
+    const p = segmentPlate(w)
+    reg(plate(root, p.w, p.d, p.x, p.y, p.z, p.color))
+  }
 
-  // 风雨连廊：服务中心 ↔ 花园 ↔ 大门
-  pergola(root, 0, -26, 34)
-  pergola(root, 0, 66, 26)
+  // 风雨连廊：服务中心 ↔ 花园 ↔ 大门（廊下自带长椅，收集起来供坐姿人物绑定）
+  const corridorBenches = [
+    ...pergola(root, 0, -26, 34),
+    ...pergola(root, 0, 66, 26),
+  ]
 
   // 中央疗愈花园（环形步道）
   const ring = new THREE.Mesh(new THREE.RingGeometry(13, 16.2, 56), mat('#4f4a79'))
@@ -206,7 +336,8 @@ function buildSite(root) {
   ring.position.set(0, 0.04, 32)
   ring.receiveShadow = true
   root.add(ring)
-  plate(root, 26, 26, 0, 0.045, 32, '#314f4b')
+  reg(ring)
+  reg(plate(root, 26, 26, 0, 0.045, 32, '#314f4b'))
 
   // 水景
   const pond = new THREE.Mesh(new THREE.CircleGeometry(5.2, 40), mat('#2f7488', { roughness: 0.15, metalness: 0.35, transparent: true, opacity: 0.92 }))
@@ -231,25 +362,33 @@ function buildSite(root) {
   box(pav, 3.0, 0.12, 0.5, 0, 0.55, 1.6, '#6d5236')
   root.add(pav)
 
-  // 花园长椅与花境
+  // 花园长椅与花境（V3.1：旧低模长椅 → 木质休闲长椅）
+  const anchors = { benches: [], flowerBeds: [], trees: [], pond, pavilion: pav, restPergola: null }
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
-    bench(root, Math.cos(a) * 14.6, 32 + Math.sin(a) * 14.6, -a + Math.PI / 2)
+    const b = lifeBench(root, Math.cos(a) * 14.6, 32 + Math.sin(a) * 14.6, -a + Math.PI / 2)
+    b.name = `garden-bench-${i}`
+    anchors.benches.push(b)
   }
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 + 0.3
     shrub(root, Math.cos(a) * 18.2, 32 + Math.sin(a) * 18.2, 0.75, i % 2 ? '#316653' : '#3b7a63')
   }
-  // 花坛
-  for (const [x, z] of [[-12, 32], [5, 22], [12.5, 30], [-2, 44]]) {
-    box(root, 3.2, 0.35, 3.2, x, 0.18, z, '#3c4263')
-    box(root, 2.8, 0.2, 2.8, x, 0.36, z, '#1d3b34')
-    for (let k = 0; k < 4; k++) {
-      const flower = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), mat(['#e7a1a1', '#e8c98c', '#c8a9d6'][k % 3]))
-      flower.position.set(x - 0.9 + (k % 2) * 1.8, 0.5, z - 0.9 + Math.floor(k / 2) * 1.8)
-      root.add(flower)
-    }
-  }
+  // 花坛（V3.1：旧方块花坛 → 高密度景观花坛）
+  ;[[-12, 32], [5, 22], [12.5, 30], [-2, 44]].forEach(([x, z], i) => {
+    const fb = lifeFlowerBed(root, x, z, 101 + i)
+    fb.name = `flower-bed-${i}`
+    anchors.flowerBeds.push(fb)
+  })
+
+  // 景观廊架（近景，花园西侧休息区）
+  const restPergola = createPergola()
+  restPergola.name = 'garden-rest-pergola'
+  restPergola.position.set(-24, 0, 32)
+  restPergola.rotation.y = Math.PI / 2
+  restPergola.traverse((o) => { if (o.isMesh) o.raycast = () => {} })
+  root.add(restPergola)
+  anchors.restPergola = restPergola
 
   // 门球场
   const field = new THREE.Group()
@@ -327,45 +466,30 @@ function buildSite(root) {
     lamp(root, Math.cos(a) * 18.8, 32 + Math.sin(a) * 18.8)
   }
 
-  // 绿化
-  for (let x = -96; x <= 96; x += 11) {
-    tree(root, x, -88, 1.0)
-    if (x < -14 || x > 14) tree(root, x, 92, 0.95)
-  }
-  for (let z = -70; z <= 70; z += 12) {
-    tree(root, -95, z, 0.85)
-    tree(root, 95, z, 0.85)
-  }
-  for (const [x, z, s] of [
-    [-25, -32, 0.9], [25, -32, 0.9], [-25, -3, 0.9], [25, -3, 0.9],
-    [-33, 10, 0.8], [33, 10, 0.8], [-33, 46, 0.8], [33, 46, 0.8],
-    [-14, 52, 0.85], [14, 52, 0.85], [-68, 12, 0.85], [68, 12, 0.85],
-    [-64, 84, 0.8], [64, 66, 0.8], [-38, 82, 0.8], [24, 68, 0.8],
-    [0, 16, 0.75], [0, 48, 0.75],
-  ]) tree(root, x, z, s)
+  // V3.1.2：旧外围两排低模树与 18 棵近景树已统一由 createCommunity 中的
+  // plantVegetation() 按 VegetationGuard 规则生成，此处不再重复创建任何树木模型。
 
   // 绿篱
   for (const [w, d, x, z] of [[40, 1.2, -50, 4], [40, 1.2, 50, 4], [34, 1.2, -50, 48], [34, 1.2, 50, 48]]) {
     box(root, w, 1.0, d, x, 0.5, z, '#2c5a47')
   }
 
-  // 社区里的人
-  const people = [
-    [0, 58, '#8a9aa8'], [0, 46, '#c08f8a'], [-2, 20, '#8a9aa8'], [3, 26, '#b0946f'],
-    [-33, 4, '#8a9aa8'], [33, 4, '#9a8fae'], [-50, 42, '#c08f8a'], [50, 42, '#8a9aa8'],
-    [8, 70, '#9a8fae'], [-8, 74, '#b0946f'], [12, 32, '#8a9aa8'], [-4, 34, '#c08f8a'],
-    [46, 48, '#8a9aa8'], [-46, 48, '#9a8fae'], [70, 60, '#b0946f'], [-70, 60, '#8a9aa8'],
-  ]
-  for (const [x, z, c] of people) person(root, x, z, c)
+  // 人物由 createCommunity 中的 PeopleSystem 统一生成（沿真实步道，装饰模型，不冒充实时位置）
+  anchors.roadSurfaces = roadSurfaces
+  anchors.corridorBenches = corridorBenches
+  return anchors
 }
 
 // -------------------------------------------------- 楼栋
 function buildBuilding(b, campus) {
   const group = new THREE.Group()
+  group.name = `building-${b.id}`
   group.position.set(b.x, 0, b.z)
   // 注意：这里只放 id，不放 kind。构件通过父级继承楼层信息，避免整栋楼“吃掉”楼层命中。
   group.userData = { id: b.id }
 
+  // V3.1.1：每栋楼一个楼层归属管理器，所有楼层与整栋级外观统一登记
+  const structureManager = new FloorStructureManager(group)
   const fh = campus.floorHeight
   const floorGroups = []
   // 暮色场景下用暖色玻璃表现室内灯光，避免整栋楼像一块冷白体块
@@ -377,55 +501,31 @@ function buildBuilding(b, campus) {
   box(group, b.width + 3.2, 0.26, b.depth + 3.2, 0, 0.13, 0, '#2f3550').userData = { kind: 'building', id: b.id }
   box(group, b.width + 1.2, 0.1, b.depth + 1.2, 0, 0.31, 0, '#3a4160').userData = { kind: 'building', id: b.id }
 
-  const tag = (mesh, floor) => {
-    mesh.userData = { kind: 'floor', id: b.id, floor }
-    return mesh
-  }
-
+  // V3.0 独立楼层建筑生成系统
   for (let f = 1; f <= b.floors; f++) {
     const fg = new THREE.Group()
+
+    fg.name = `building-${b.id}-floor-${f}`
     fg.position.y = (f - 1) * fh
-    // 整层所有构件（楼板、墙、玻璃、阳台、花箱…）默认继承楼层信息
-    fg.userData = { kind: 'floor', id: b.id, floor: f }
+
+    fg.userData = {
+      kind: 'floor',
+      id: b.id,
+      floor: f,
+    }
+
     group.add(fg)
-    floorGroups.push({ index: f, group: fg, baseY: (f - 1) * fh })
 
-    // 楼板（可点击进入楼层）
-    tag(box(fg, b.width, 0.32, b.depth, 0, 0.16, 0, '#eae3d5'), f)
+    floorGroups.push({
+      index: f,
+      group: fg,
+      baseY: (f - 1) * fh,
+    })
+    structureManager.registerFloor(f, fg)
 
-    const wallH = fh - 0.4
-    for (const s of [-1, 1]) {
-      // 前后立面
-      tag(box(fg, b.width, wallH, 0.34, 0, wallH / 2 + 0.32, s * b.depth / 2, b.color), f)
-      box(fg, b.width - 1.4, wallH * 0.5, 0.1, 0, wallH * 0.58 + 0.32, s * (b.depth / 2 + 0.2), glassColor, glassOpts)
-      const count = Math.max(3, Math.round(b.width / 3.4))
-      for (let i = 0; i <= count; i++) {
-        const x = -b.width / 2 + (b.width / count) * i
-        box(fg, 0.15, wallH * 0.62, 0.16, x, wallH * 0.58 + 0.32, s * (b.depth / 2 + 0.26), '#ded7c8')
-      }
-      // 侧面
-      tag(box(fg, 0.34, wallH, b.depth, s * b.width / 2, wallH / 2 + 0.32, 0, b.color), f)
-      box(fg, 0.1, wallH * 0.42, b.depth - 1.6, s * (b.width / 2 + 0.2), wallH * 0.62 + 0.32, 0, glassColor, glassOpts)
-    }
-
-    // 阳台（公寓南立面，每间一个）
-    if (b.balcony) {
-      const usable = b.width - 8
-      const roomW = usable / b.perSide
-      for (let i = 0; i < b.perSide; i++) {
-        const x = -usable / 2 + roomW / 2 + i * roomW
-        const z = b.depth / 2 + 0.9
-        box(fg, roomW - 1.1, 0.14, 1.6, x, 0.45, z, '#3a4160')
-        box(fg, roomW - 1.1, 0.08, 0.08, x, 1.12, z + 0.78, '#7a5a3e')
-        box(fg, roomW - 1.1, 0.08, 0.08, x, 1.42, z + 0.78, '#7a5a3e')
-        for (let k = 0; k < 4; k++) {
-          const px = x - (roomW - 1.1) / 2 + 0.2 + k * ((roomW - 1.5) / 3)
-          box(fg, 0.06, 1.0, 0.06, px, 0.95, z + 0.78, '#6d5236')
-        }
-        box(fg, 0.5, 0.4, 0.5, x + (roomW - 1.6) / 2, 0.75, z + 0.4, '#7a5a3e')
-        shrub(fg, x + (roomW - 1.6) / 2, z + 0.4, 0.32, '#2e6b56')
-      }
-    }
+    // facadeV3.js 已在各 FloorGroup 内生成分层角柱，
+    // 因此不再调用 createFloorColumns，避免重复立柱。
+    buildFacadeV3(fg, b, f, fh)
   }
 
   // 屋顶
@@ -475,7 +575,10 @@ function buildBuilding(b, campus) {
   const plateMesh = box(entry, 3.6, 0.8, 0.12, 0, 4.15, 0.2, '#2f7d6f')
   plateMesh.castShadow = false
 
-  return { group, floorGroups, roof, height: H, center: new THREE.Vector3(b.x, 0, b.z) }
+  // 屋顶属于整栋级外部构件，登记后可与楼层剖切统一处理
+  structureManager.registerExterior(roof)
+
+  return { group, floorGroups, roof, height: H, center: new THREE.Vector3(b.x, 0, b.z), structureManager }
 }
 
 // -------------------------------------------------- 房间颜色计算（供 buildFloorDetail 和实时更新复用）
@@ -675,13 +778,28 @@ export function createCommunity(scene, data) {
   root.name = 'community'
   scene.add(root)
 
-  buildSite(root)
+  // V3.1.1 统一空间管理：地面检测 + 空间占用 + 每栋楼层归属
+  const groundSystem = new GroundSystem()
+  const placement = new SpatialPlacement()
+  // V3.1.2 完整禁止种植区域（道路中心线、运动场、建筑、入口、停车、水池、草坪范围）
+  const vegetationGuard = createVegetationGuard(data.buildings)
+  const anchors = buildSite(root, groundSystem, placement)
 
   const entries = new Map()
+  const structureManagers = new Map()
   for (const b of data.buildings) {
     const entry = buildBuilding(b, data.campus)
     root.add(entry.group)
     entries.set(b.id, entry)
+    structureManagers.set(b.id, entry.structureManager)
+    // 建筑占地用精确矩形（含基座外扩），不直接用整组包围盒以免屋顶/雨棚误判
+    placement.register(entry.group, {
+      type: 'building', zone: 'outdoor', clearance: 0.6, fixed: true,
+      bounds: new THREE.Box3(
+        new THREE.Vector3(b.x - b.width / 2 - 1.6, 0, b.z - b.depth / 2 - 1.6),
+        new THREE.Vector3(b.x + b.width / 2 + 1.6, b.height || 20, b.z + b.depth / 2 + 1.6),
+      ),
+    })
   }
 
   const labels = data.buildings.map((b) => ({
@@ -695,25 +813,276 @@ export function createCommunity(scene, data) {
     position: new THREE.Vector3(b.x, b.height + 7, b.z),
   }))
 
-  // 小人活动：园区内缓缓行走
-  const walkers = []
-  const walkerSpecs = [
-    { cx: 0, cz: -30, r: 20, speed: 0.7, phase: 0.0, dir: 1, color: '#8a9aa8' },
-    { cx: 0, cz: -30, r: 12, speed: 0.45, phase: 2.2, dir: -1, color: '#c08f8a' },
-    { cx: -42, cz: 34, r: 16, speed: 0.65, phase: 4.2, dir: 1, color: '#8a9aa8' },
-    { cx: 42, cz: 34, r: 16, speed: 0.6, phase: 1.4, dir: -1, color: '#b0946f' },
-    { cx: -20, cz: 62, r: 11, speed: 0.5, phase: 3.4, dir: 1, color: '#9a8fae' },
+  // ── V3.1.2 统一植被入口：行道树按道路法线生成，旧位置自动重新安置，非法位置直接减少数量 ──
+  const vegetationStats = plantVegetation(root, vegetationGuard, groundSystem, anchors)
+
+  // ── V3.1 生活场景：人物沿真实步道中心线行走（装饰模型，不参与业务拾取）──
+  // V3.1.1：人物移动统一走 GroundSystem 地面检测，禁止再直接覆盖路径 XYZ
+  const peopleSystem = new PeopleSystem(root, groundSystem)
+  peopleSystem.setVisible(true)
+
+  // 行走人物：路径严格取自 SiteLayout 的真实步道；同一路段按左右分行（间距≥0.9m），
+  // 避免对向行人穿模；startOffset 让同路多人错开起点，不再全部挤在路径端点。
+  // 中轴步道（x=0，宽 7m）廊下净宽 x∈[-1.1, 2.0]（左侧 x=-1.4 为廊下长椅、右侧 x=±2.15 为廊柱），
+  // 因此三条行道取 x=-0.35 / 0.35 / 1.25（或 -0.3 / 0.45 / 1.3）；x=-0.35 同时给廊下坐姿老人留出伸腿空间。
+  const walkers = [
+    // ── 中轴北段（z=-38~12）──
+    { points: [[-0.3, -37], [-0.3, -30], [-0.3, -24], [-0.3, -18], [-0.3, -13]], options: { role: 'elder', shirt: '#87968e', pants: '#4c5964', hair: '#c9c5bd', height: 1.62, speed: 0.52 } },
+    { points: [[0.45, -10], [0.45, 11.5]], options: { role: 'elder', shirt: '#7c8fa6', pants: '#3f4d5c', hair: '#c9c5bd', height: 1.64, speed: 0.56, startOffset: 0.15 } },
+    { points: [[1.3, 11.5], [1.3, -10]], options: { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.7, speed: 0.68, startOffset: 0.55 } },
+    // ── 中轴南段（z=52~86；南端止于 z=83，与 z=88 的机动车环路保持 1.5m 以上，避免触发车辆礼让刹车）──
+    { points: [[0.35, 53], [0.35, 63], [0.35, 73], [0.35, 83]], options: { role: 'elder', shirt: '#9a8fae', pants: '#455565', hair: '#d6d0c6', height: 1.66, speed: 0.5 } },
+    { points: [[-0.35, 83], [-0.35, 73], [-0.35, 63], [-0.35, 53]], options: { role: 'elder', shirt: '#a8899a', pants: '#4a4354', hair: '#b7b5af', height: 1.6, speed: 0.58, startOffset: 0.1 } },
+    { points: [[1.25, 54], [1.25, 64], [1.25, 74], [1.25, 83]], options: { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.68, speed: 0.74, startOffset: 0.6 } },
+    // ── 东西连接步道 1（z=-30±2，宽 4m，三条行道 z=-31.25 / -30 / -28.5）──
+    // 廊下长椅 (-1.4,-29) 横跨 z∈[-30.1,-27.9]、x∈[-1.7,-1.1]，恰好压在连接步道与中轴交叉口，
+    // 只有 z=-31.25 行道能从长椅南侧绕过；因此 z=-30 行道在长椅西侧 x=-4 折返、z=-28.5 行道在长椅东侧 x=2 折返，不穿椅。
+    { points: [[-68, -30], [-36, -30], [-4, -30]], options: { role: 'elder', shirt: '#b58f88', pants: '#5b5060', hair: '#8d8378', height: 1.58, speed: 0.48 } },
+    { points: [[-72, -31.25], [-30, -31.25], [10, -31.25], [60, -31.25]], options: { role: 'elder', shirt: '#8e9ab5', pants: '#465062', hair: '#c9c5bd', height: 1.62, speed: 0.5, startOffset: 0.25 } },
+    { points: [[66, -28.5], [24, -28.5], [2.0, -28.5]], options: { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.7, speed: 0.7, startOffset: 0.45 } },
+    // ── 东西连接步道 2（z=8±2，三条行道 z=9.2 / 8 / 6.8）──
+    { points: [[-70, 8], [-30, 8], [10, 8], [50, 8]], options: { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.7, speed: 0.72 } },
+    { points: [[-72, 9.2], [-20, 9.2], [30, 9.2], [72, 9.2]], options: { role: 'elder', shirt: '#a39a7c', pants: '#4b5560', hair: '#d6d0c6', height: 1.6, speed: 0.55, startOffset: 0.3 } },
+    { points: [[70, 6.8], [10, 6.8], [-40, 6.8], [-72, 6.8]], options: { role: 'elder', shirt: '#8f9d8b', pants: '#44505c', hair: '#b7b5af', height: 1.57, speed: 0.66, startOffset: 0.15 } },
+    // ── 花园环道（环宽 13~16.2）：长椅占 r≈14.35~14.85，花坛外缘最远 r≈14.2，水池占 18°~56° 扇区。
+    //    旧版 r=14.6 整圈路径会穿过长椅与水池；现改为「外侧净道 r=15.65 走 65°~365°」+「内侧净道 r=13.6 走 195°~330°」，
+    //    10° 细分折线（弦高仅 0.05~0.06m），保证不切入长椅/环道内缘 ──
+    { points: ringArc(13.6, 195, 330, 10), options: { role: 'elder', shirt: '#7f8f9c', pants: '#4a5560', hair: '#b0aaa2', height: 1.64, speed: 0.52, startOffset: 0.2 } },
+    { points: ringArc(15.65, 65, 365, 10), options: { role: 'elder', shirt: '#9d8fa8', pants: '#444f5e', hair: '#d6d0c6', height: 1.6, speed: 0.58, startOffset: 0.55 } },
+    // ── 陪护：护理人员 + 轮椅（护理员站位随路径行走，轮椅为静态陪护点，避免穿墙）──
+    { points: [[0, 26], [3, 30], [0, 36]], options: { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.68, speed: 0.62 } },
   ]
-  for (const s of walkerSpecs) {
-    const wg = new THREE.Group()
-    const personGroup = person(wg, 0, 0, s.color)
-    wg.userData = { kind: 'person' }
-    wg.position.set(s.cx, 0, s.cz)
-    root.add(wg)
-    walkers.push({ g: wg, person: personGroup, spec: s })
+  for (const { points, options } of walkers) peopleSystem.addWalker(points, options)
+
+  // V3.1.1：坐姿人物一律通过座椅锚点绑定，不再用两个无关坐标分别设置
+  const seatedRoots = []
+  // 原位置 (8.5, 35.5) 落在水池（中心 8.5,38.5 半径 5.2）内，
+  // 由下方 SpatialPlacement.tryPlace 统一移到合法陆地，人物随锚点一起移动
+  const chair = wheelchair(root, 8.5, 35.5, Math.PI * 0.25)
+  chair.name = 'care-wheelchair'
+  const chairAnchor = createSeatAnchor(chair, { x: 0, y: 0.56, z: 0 })
+  const chairElder = createHuman({ role: 'elder', seated: true, shirt: '#b0946f', hair: '#b7b5af', height: 1.6 })
+  bindHumanToSeat(chairElder, chairAnchor, { seatContactHeight: 0.09, forwardOffset: 0.02 })
+  chairElder.root.userData.decorative = true
+  peopleSystem.people.push({ human: chairElder, walking: false, clock: 0 })
+  seatedRoots.push(chairElder.root)
+
+  // 通用就座：锚点挂在座椅上，座椅被 tryPlace 挪位 / 旋转时人物自动跟随
+  const seatOne = (seat, local, opts) => {
+    if (!seat) return null
+    const anchor = createSeatAnchor(seat, { x: local[0], y: local[1], z: local[2] ?? 0 })
+    const human = createHuman({ ...opts, seated: true })
+    bindHumanToSeat(human, anchor, { seatContactHeight: 0.09, forwardOffset: 0.025 })
+    human.root.userData.decorative = true
+    peopleSystem.people.push({ human, walking: false, clock: 0 })
+    seatedRoots.push(human.root)
+    return human
   }
 
-  const world = { root, entries, labels, walkers }
+  // 花园环道长椅（8 张，宽 1.72m，双人座局部 x=±0.35）：独坐与结伴闲聊混合分布
+  // [长椅序号, 座位局部坐标, 人物参数]
+  const gardenSeats = [
+    [4, [-0.35, 0.47, 0], { role: 'elder', shirt: '#c08f8a', hair: '#cfc9bf', height: 1.6 }],
+    [6, [-0.35, 0.47, 0], { role: 'elder', shirt: '#8a9aa8', hair: '#b7b5af', height: 1.64 }],
+    [0, [-0.35, 0.47, 0], { role: 'elder', shirt: '#7f9e8f', pants: '#3f4d5c', hair: '#d6d0c6', height: 1.6 }],
+    [0, [0.35, 0.47, 0], { role: 'elder', shirt: '#b0897d', pants: '#4d4457', hair: '#8d8378', height: 1.56 }],
+    [1, [-0.35, 0.47, 0], { role: 'elder', shirt: '#8e9ab5', pants: '#465062', hair: '#c9c5bd', height: 1.64 }],
+    [2, [0.35, 0.47, 0], { role: 'elder', shirt: '#a39a7c', pants: '#4b5560', hair: '#d6d0c6', height: 1.6 }],
+    [3, [-0.35, 0.47, 0], { role: 'elder', shirt: '#9d8fa8', pants: '#444f5e', hair: '#b7b5af', height: 1.62 }],
+    [3, [0.35, 0.47, 0], { role: 'elder', shirt: '#7d94a3', pants: '#3f4c59', hair: '#8d8378', height: 1.58 }],
+    [5, [-0.35, 0.47, 0], { role: 'elder', shirt: '#b39b8c', pants: '#4a4f5a', hair: '#cfc9bf', height: 1.6 }],
+    [7, [-0.35, 0.47, 0], { role: 'elder', shirt: '#8f9d8b', pants: '#44505c', hair: '#d6d0c6', height: 1.62 }],
+    [7, [0.35, 0.47, 0], { role: 'elder', shirt: '#a78d9b', pants: '#4a4354', hair: '#b7b5af', height: 1.57 }],
+  ]
+  for (const [index, local, opts] of gardenSeats) seatOne(anchors.benches[index], local, opts)
+
+  // 景观廊架自带 2 张长椅（createPergola 内部 Group，朝向随廊架）：护理员陪老人歇脚
+  const pergolaBenches = anchors.restPergola ? anchors.restPergola.children.filter((c) => c.isGroup) : []
+  seatOne(pergolaBenches[0], [-0.35, 0.47, 0], { role: 'elder', shirt: '#b0946f', hair: '#d6d0c6', height: 1.6 })
+  seatOne(pergolaBenches[1], [-0.35, 0.47, 0], { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.66 })
+
+  // 风雨连廊下的旧式长椅（宽 2.2m、座面高 0.51m，面向 +x，共 6 张：[-39,-29,-19] 与 [57,67,77]）：
+  // 4 张有人歇脚（-29 位于连接步道交叉口、-39 在步道尽头外，留空）
+  const corridorSeats = [
+    [2, 0.45, { role: 'elder', shirt: '#9a8fae', pants: '#455565', hair: '#b7b5af', height: 1.6 }],
+    [3, -0.45, { role: 'elder', shirt: '#87968e', pants: '#4c5964', hair: '#c9c5bd', height: 1.62 }],
+    [4, 0.45, { role: 'elder', shirt: '#a8899a', pants: '#4a4354', hair: '#d6d0c6', height: 1.58 }],
+    [5, -0.45, { role: 'elder', shirt: '#7f8f9c', pants: '#4a5560', hair: '#8d8378', height: 1.6 }],
+  ]
+  for (const [index, localX, opts] of corridorSeats) {
+    seatOne(anchors.corridorBenches?.[index], [localX, 0.51, 0.02], opts)
+  }
+
+  // 站立人物：入口、亭边、水景、运动场边等社交节点（addStanding 内部已 snapToGround 贴地）
+  // [位置, 朝向, 参数]
+  const standing = [
+    // 花园亭边闲聊（原有两位）
+    [[-4, 0, 34], 0.6, { role: 'elder', shirt: '#9a8fae', hair: '#8d8378', height: 1.62 }],
+    [[-2.4, 0, 35.2], -2.4, { role: 'elder', shirt: '#b0946f', hair: '#d6d0c6', height: 1.6 }],
+    // 亭子东侧驻足（原 (-33,0,4) 站在绿篱箱体内部，已移到花园合法位置）
+    [[-2.0, 0, 30.4], -1.2, { role: 'elder', shirt: '#8a9aa8', hair: '#b7b5af', height: 1.58 }],
+    // 活动中心入口南侧：康复训练后歇脚（原 (46,0,48) 落在健身广场台面内，已移到台面外）
+    [[41.3, 0, 35.9], 0.4, { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', height: 1.7 }],
+    [[42.6, 0, 36.0], -1.9, { role: 'elder', shirt: '#7f9e8f', pants: '#3f4d5c', hair: '#c9c5bd', height: 1.6 }],
+    // 中轴步道南端（近大门）：护理员陪同老人（离环路 2.5m，不触发车辆礼让刹车）
+    [[2.5, 0, 82.0], -0.5, { role: 'elder', shirt: '#b39b8c', pants: '#4a4f5a', hair: '#cfc9bf', height: 1.6 }],
+    [[2.9, 0, 80.9], 2.0, { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.66 }],
+    // 门球场边观赛
+    [[23.6, 0, 55.1], 0.5, { role: 'elder', shirt: '#8e9ab5', pants: '#465062', hair: '#c9c5bd', height: 1.64 }],
+    [[24.8, 0, 55.3], 0.42, { role: 'elder', shirt: '#a39a7c', pants: '#4b5560', hair: '#d6d0c6', height: 1.6 }],
+    // 水景边观鱼
+    [[1.6, 0, 39.6], 1.73, { role: 'elder', shirt: '#9d8fa8', pants: '#444f5e', hair: '#b7b5af', height: 1.6 }],
+    [[2.4, 0, 41.0], 1.4, { role: 'elder', shirt: '#7d94a3', pants: '#3f4c59', hair: '#8d8378', height: 1.58 }],
+    // 园艺疗愈园南侧：护理员陪老人看花圃
+    [[-53.4, 0, 27.3], Math.PI, { role: 'nurse', shirt: '#85cbd0', pants: '#3f5563', hair: '#3a312c', height: 1.68 }],
+    [[-52.2, 0, 27.5], 2.6, { role: 'elder', shirt: '#b0897d', pants: '#4d4457', hair: '#d6d0c6', height: 1.58 }],
+  ]
+  for (const [position, rotation, options] of standing) peopleSystem.addStanding(position, rotation, options)
+
+  // ── V3.1.1 统一空间占用管理：固定设施优先，可移动装饰通过候选位置避让 ──
+  // 廊下长椅（旧式 2.2×0.6m，旋转 90° 后面宽沿 Z、进深沿 X）纳入占用登记，避免被后续装饰压占
+  for (const b of anchors.corridorBenches || []) {
+    placement.register(b, {
+      type: 'bench', zone: 'outdoor', clearance: 0.2, fixed: true,
+      bounds: new THREE.Box3(
+        new THREE.Vector3(b.position.x - 0.35, 0, b.position.z - 1.1),
+        new THREE.Vector3(b.position.x + 0.35, 1.0, b.position.z + 1.1),
+      ),
+    })
+  }
+  if (anchors.pond) placement.register(anchors.pond, { type: 'water', zone: 'outdoor', clearance: 0.35, fixed: true })
+  if (anchors.pavilion) placement.register(anchors.pavilion, {
+    type: 'pavilion', zone: 'outdoor', clearance: 0.3, fixed: true,
+    bounds: new THREE.Box3(new THREE.Vector3(-8.7, 0, 24.3), new THREE.Vector3(-3.3, 4.5, 29.7)),
+  })
+  if (anchors.restPergola) placement.register(anchors.restPergola, {
+    type: 'pergola', zone: 'outdoor', clearance: 0.3, fixed: true,
+    bounds: new THREE.Box3(new THREE.Vector3(-25.8, 0, 29.3), new THREE.Vector3(-22.2, 3.2, 34.7)),
+  })
+  // 树木按树干/树池占地注册，不用整个树冠包围盒（避免误判）
+  for (const t of anchors.trees) {
+    const p = t.position
+    placement.register(t, {
+      type: 'tree', zone: 'outdoor', clearance: 0.2, fixed: true,
+      bounds: new THREE.Box3(
+        new THREE.Vector3(p.x - 0.45, 0, p.z - 0.45),
+        new THREE.Vector3(p.x + 0.45, 3.2, p.z + 0.45),
+      ),
+    })
+  }
+
+  const offsets = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]
+  const groundValidate = (o) => groundSystem.snapToGround(o, { zone: 'outdoor', referenceY: 0 })
+  // 长椅限定在「中央疗愈花园环形步道休闲带」内：沿环道角度微调 + 半径外扩，
+  // 保证既能避开水池/花坛/树，又不跑到消防通道或建筑用地上。
+  const benchCandidates = (o) => {
+    const dx = o.x, dz = o.z - 32
+    const r = Math.hypot(dx, dz) || 14.6
+    const a0 = Math.atan2(dz, dx)
+    const out = []
+    for (const da of [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36, 0.5, -0.5, 0.7, -0.7, 0.9, -0.9]) {
+      for (const rr of [r, r + 1.4, r + 2.6]) {
+        out.push(new THREE.Vector3(rr * Math.cos(a0 + da), o.y, 32 + rr * Math.sin(a0 + da)))
+      }
+    }
+    return out
+  }
+  for (const [list, type, clearance] of [
+    [anchors.flowerBeds, 'flowerbed', 0.15],
+    [anchors.benches, 'bench', 0.2],
+  ]) {
+    for (const obj of list) {
+      const o = obj.position.clone()
+      const candidates = type === 'bench'
+        ? benchCandidates(o)
+        : offsets.map(([dx, dz]) => new THREE.Vector3(o.x + dx, o.y, o.z + dz))
+      const ok = placement.tryPlace(obj, candidates, {
+        type, zone: 'outdoor', clearance, fixed: true, validate: groundValidate,
+      })
+      if (!ok) {
+        // 不通过隐藏/删除异常模型掩盖问题：记录到冲突报告，保留原位
+        console.warn(`[placement] ${type} 未找到无冲突位置，保留原位并记入报告：${obj.name}`)
+        placement.register(obj, { type, zone: 'outdoor', clearance, fixed: true })
+      }
+    }
+  }
+  // 轮椅（含已绑定的坐姿老人）从水池内移到合法陆地，并纳入空间占用登记
+  const chairCandidates = [
+    [0, 33], [2, 30], [-2, 30], [0, 27], [3, 36], [-3, 36], [6, 26], [-6, 36],
+  ].map(([x, z]) => new THREE.Vector3(x, 0, z))
+  if (!placement.tryPlace(chair, chairCandidates, {
+    type: 'wheelchair', zone: 'outdoor', clearance: 0.3, fixed: true, validate: groundValidate,
+  })) {
+    console.warn('[placement] 轮椅未找到无冲突位置，保留原位并记入报告')
+    placement.register(chair, { type: 'wheelchair', zone: 'outdoor', clearance: 0.3, fixed: true })
+  }
+
+  const placementReport = placement.audit()
+  if (placementReport.length && import.meta.env?.DEV) console.table(placementReport)
+
+  // ── V3.1.2 动态车辆：沿真实机动车道闭环行驶，复用原有渲染循环 ──
+  const traffic = new TrafficSystem(root, groundSystem)
+  for (const mesh of anchors.roadSurfaces) groundSystem.register(mesh, 'vehicle-road')
+  traffic.addRoute('ring-inner', buildLanePoints(ROADS[0].width / 4), { speedLimit: 3.5 })
+  // 外环车道中心相对中心线内收（1.365 而非 1.75），给角部转弯的车身四角留出路缘余量
+  traffic.addRoute('ring-outer', buildLanePoints(-ROADS[0].width / 4 * 0.78), { speedLimit: 3.5 })
+
+  const carSpecs = [
+    { name: 'white-car-1', body: '#eef2f6', roof: '#dde6ee', route: 'ring-inner', progress: 0.08, maxSpeed: 3.2 },
+    { name: 'silver-car', body: '#a9b5c1', roof: '#98a6b4', route: 'ring-inner', progress: 0.55, maxSpeed: 3.6 },
+    { name: 'white-car-2', body: '#f2f4f7', roof: '#e3e9ef', route: 'ring-inner', progress: 0.82, maxSpeed: 3.3 },
+    { name: 'dark-suv', body: '#2f3a48', roof: '#28313d', route: 'ring-outer', progress: 0.25, maxSpeed: 3.1, length: 4.8, width: 1.95 },
+    { name: 'campus-shuttle', body: '#e8f1f5', roof: '#cfe2ee', route: 'ring-outer', progress: 0.72, maxSpeed: 3.0, bus: true, length: 5.4, width: 2.05 },
+  ]
+  const headlights = []
+  for (const spec of carSpecs) {
+    const car = createCar(spec)
+    headlights.push(...car.headlights)
+    traffic.addVehicle(car.root, spec.route, {
+      progress: spec.progress,
+      maxSpeed: spec.maxSpeed,
+      length: car.length,
+      width: car.width,
+      wheels: car.wheels,
+      wheelRadius: WHEEL_RADIUS,
+      minGap: 3,
+    })
+  }
+
+  const pedestrians = [...peopleSystem.people.map((p) => p.human.root), ...seatedRoots, chair]
+  traffic.setPedestrians(pedestrians)
+  traffic.setOccupancyValidator(makeOccupancyValidator({ guard: vegetationGuard, traffic, pedestrians }))
+
+  const routeAudit = auditRoutes(traffic)
+  const vegetationAudit = auditVegetation(vegetationGuard)
+  const trafficReport = {
+    vehicles: traffic.vehicles.length,
+    routes: routeAudit,
+    routeOutOfBounds: routeAudit.reduce((n, r) => n + r.outOfBounds, 0),
+    vehicleCollisions: 0,
+    pedestrianCollisions: 0,
+    laps: 0,
+  }
+  const vegetationReport = {
+    ...vegetationStats,
+    audit: vegetationAudit,
+    zones: {
+      roads: vegetationGuard.roads.length,
+      rectangles: vegetationGuard.rectangles.length,
+      circles: vegetationGuard.circles.length,
+      polygons: vegetationGuard.polygons.length,
+      grassAreas: vegetationGuard.grassAreas.length,
+    },
+    abnormalLeafTransforms: 0,
+    duplicateModels: 0,
+  }
+
+  const world = {
+    root, entries, labels, walkers: [], peopleSystem,
+    groundSystem, placement, structureManagers, anchors, placementReport, seatedRoots,
+    vegetationGuard, vegetationReport, traffic, trafficReport, headlights,
+    siteLayout: { ROADS, WALKWAYS, GARDEN_RING, RECT_ZONES, CIRCLE_ZONES, GRASS_AREAS },
+  }
   // 纯叠加真实度增强（PBR 材质 + 高精度细节）；不改 world 既有字段与拾取链
   try { world.__realism = enhanceCommunity(world, data) } catch (e) { console.warn('[realism] skipped:', e) }
   return world

@@ -34,7 +34,7 @@ def enforce(system: str) -> dict:
     if forbidden in os.environ:
         raise IsolationError(f"{system} process must not hold {forbidden}")
 
-    path = os.environ.get(f"{system.upper()}_DB_PATH")
+    Path = os.environ.get(f"{system.upper()}_DB_PATH")
     if not path:
         raise IsolationError(f"missing {system.upper()}_DB_PATH")
     path = str(Path(path).resolve())

@@ -1,0 +1,114 @@
+{
+  "buildings": 7,
+  "groundSurfaces": 15,
+  "vehicleRoadSurfaces": 8,
+  "placementEntries": 98,
+  "placementConflicts": 0,
+  "zones": {
+    "roads": 9,
+    "rectangles": 28,
+    "circles": 39,
+    "polygons": 0,
+    "grassAreas": 2
+  },
+  "treeCandidates": 146,
+  "treesPlaced": 75,
+  "treesRelocated": 25,
+  "treesRemoved": 71,
+  "maxCrownRadius": 3.18,
+  "vegetationAudit": {
+    "trees": 75,
+    "counts": {
+      "road": 0,
+      "roadTrunk": 0,
+      "roadCrown": 0,
+      "sports": 0,
+      "building": 0,
+      "entrance": 0,
+      "parking": 0,
+      "pavilion": 0,
+      "pergola": 0,
+      "walkway": 0,
+      "otherTree": 0,
+      "outsideGrass": 0,
+      "other": 0
+    },
+    "details": []
+  },
+  "treeStructure": {
+    "treeRoots": 75,
+    "missingCrown": 0,
+    "missingTrunk": 0,
+    "missingBranches": 0,
+    "missingRoots": 0
+  },
+  "abnormalLeafTransforms": [],
+  "duplicateTrees": [],
+  "vehicles": [
+    {
+      "route": "ring-inner",
+      "length": 4.5,
+      "width": 1.85,
+      "wheels": 4,
+      "progress": 0.08
+    },
+    {
+      "route": "ring-inner",
+      "length": 4.5,
+      "width": 1.85,
+      "wheels": 4,
+      "progress": 0.55
+    },
+    {
+      "route": "ring-inner",
+      "length": 4.5,
+      "width": 1.85,
+      "wheels": 4,
+      "progress": 0.82
+    },
+    {
+      "route": "ring-outer",
+      "length": 4.8,
+      "width": 1.95,
+      "wheels": 4,
+      "progress": 0.25
+    },
+    {
+      "route": "ring-outer",
+      "length": 5.4,
+      "width": 2.05,
+      "wheels": 4,
+      "progress": 0.72
+    }
+  ],
+  "routes": [
+    {
+      "id": "ring-inner",
+      "length": 714.2,
+      "vehicles": 3,
+      "maxCenterlineDistance": 1.75,
+      "outOfBounds": 0
+    },
+    {
+      "id": "ring-outer",
+      "length": 739.1,
+      "vehicles": 2,
+      "maxCenterlineDistance": 1.93,
+      "outOfBounds": 0
+    }
+  ],
+  "routeOutOfBounds": 0,
+  "treeTrunkOnRoad": [],
+  "treeCrownOnRoad": [],
+  "sportsIntrusions": [],
+  "routeBodyOutOfBounds": [
+    {
+      "id": "ring-inner",
+      "count": 0
+    },
+    {
+      "id": "ring-outer",
+      "count": 0
+    }
+  ]
+}

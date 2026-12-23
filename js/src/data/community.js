@@ -2,6 +2,7 @@
 // 默认使用内置模拟数据；可通过 loadFromAPI() 从后端获取真实数据。
 // 后端 API 默认运行在 http://127.0.0.1:5000
 
+import { reactive } from 'vue'
 import { api } from './api.js'
 
 // ---------------------------------------------------------------- 内置随机数据（作为后端不可用时的降级）
@@ -266,10 +267,18 @@ while (_currentResidents < _targetResidents) {
   _currentResidents++
 }
 
+// 所有住客姓名统一脱敏为 老人1、老人2……（按房间号 + 床位稳定编号，重启后不变）
+let _nameSeq = 0
+for (const r of [...rooms].sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const res of r.residents) res.name = `老人${++_nameSeq}`
+}
+
 const _residents = rooms.flatMap((r) => r.residents)
 const _beds = rooms.reduce((sum, r) => sum + (r.kind === 'resident' ? r.beds : 0), 0)
 
-export const kpi = {
+// 必须是响应式对象：App.vue / DetailPanel.vue 用 watch(() => kpi.xxx) 监听，
+// 普通对象经 Object.assign 赋值后不会触发视图更新（曾导致室内温度卡在静态 24.4）。
+export const kpi = reactive({
   residents: _residents.length,
   beds: _beds,
   avgAge: Math.round(_residents.reduce((sum, r) => sum + r.age, 0) / Math.max(1, _residents.length)),
@@ -287,7 +296,7 @@ export const kpi = {
     self: { residents: 0, beds: 0, occupancy: 0, alerts: 0 },
     dependent: { residents: 0, beds: 0, occupancy: 0, alerts: 0 },
   },
-}
+})
 
 for (const category of ['self', 'dependent']) {
   const list = _residents.filter((r) => r.careCategory === category)

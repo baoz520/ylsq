@@ -1,0 +1,1382 @@
+{
+  "baseline": {
+    "devOnly": true,
+    "available": true,
+    "enabled": true,
+    "meshes": 6785,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 15,
+    "placementEntries": 98,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 7,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -34.75,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -28.85,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -68.27,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 53.2,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -1.33,
+        "y": 0.04,
+        "z": 46.05,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 0.89,
+        "y": 0.05,
+        "z": 27.19,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "b6e836f3-9268-4f44-b7a1-0f6d03142af3"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "51e73e5c-f7d1-4437-83be-bc821e158647"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "c56cdaeb-fa5b-4956-9e00-cc35d47b75dd"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "vegetationReport": {
+      "placed": 75,
+      "relocated": 25,
+      "removed": 71,
+      "maxCrownRadius": 3.1846392651764583,
+      "candidates": 146,
+      "audit": {
+        "trees": 75,
+        "counts": {
+          "road": 0,
+          "roadTrunk": 0,
+          "roadCrown": 0,
+          "sports": 0,
+          "building": 0,
+          "entrance": 0,
+          "parking": 0,
+          "pavilion": 0,
+          "pergola": 0,
+          "walkway": 0,
+          "otherTree": 0,
+          "outsideGrass": 0,
+          "other": 0
+        },
+        "details": []
+      },
+      "zones": {
+        "roads": 9,
+        "rectangles": 28,
+        "circles": 39,
+        "polygons": 0,
+        "grassAreas": 2
+      },
+      "abnormalLeafTransforms": 0,
+      "duplicateModels": 0
+    },
+    "trafficReport": {
+      "vehicles": 5,
+      "routes": [
+        {
+          "id": "ring-inner",
+          "length": 714.2,
+          "vehicles": 3,
+          "maxCenterlineDistance": 1.75,
+          "outOfBounds": 0
+        },
+        {
+          "id": "ring-outer",
+          "length": 739.1,
+          "vehicles": 2,
+          "maxCenterlineDistance": 1.93,
+          "outOfBounds": 0
+        }
+      ],
+      "routeOutOfBounds": 0,
+      "vehicleCollisions": 0,
+      "pedestrianCollisions": 0,
+      "laps": 0
+    },
+    "vehicles": [
+      {
+        "route": "ring-inner",
+        "distance": 65.4,
+        "speed": 3.2,
+        "visible": true,
+        "x": -30.86,
+        "y": 0.02,
+        "z": -78.25
+      },
+      {
+        "route": "ring-inner",
+        "distance": 401.4,
+        "speed": 3.5,
+        "visible": true,
+        "x": 51.95,
+        "y": 0.02,
+        "z": 86.25
+      },
+      {
+        "route": "ring-inner",
+        "distance": 594,
+        "speed": 3.3,
+        "visible": true,
+        "x": -96.25,
+        "y": 0.02,
+        "z": 41.89
+      },
+      {
+        "route": "ring-outer",
+        "distance": 192.91,
+        "speed": 3.1,
+        "visible": true,
+        "x": 93.53,
+        "y": 0.02,
+        "z": -81.36
+      },
+      {
+        "route": "ring-outer",
+        "distance": 540.14,
+        "speed": 3,
+        "visible": true,
+        "x": -71.22,
+        "y": 0.02,
+        "z": 89.36
+      }
+    ],
+    "trees": [
+      {
+        "x": -91.04,
+        "z": -73,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -92.58,
+        "z": -87.2,
+        "crownRadius": 3.03
+      },
+      {
+        "x": -80.71,
+        "z": -73,
+        "crownRadius": 2.73
+      },
+      {
+        "x": -80.71,
+        "z": -87,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -69.18,
+        "z": -73,
+        "crownRadius": 2.92
+      },
+      {
+        "x": -69.18,
+        "z": -87,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -57.65,
+        "z": -73,
+        "crownRadius": 2.86
+      },
+      {
+        "x": -57.65,
+        "z": -87,
+        "crownRadius": 2.65
+      },
+      {
+        "x": -46.12,
+        "z": -73,
+        "crownRadius": 2.51
+      },
+      {
+        "x": -46.12,
+        "z": -87,
+        "crownRadius": 2.52
+      },
+      {
+        "x": -34.24,
+        "z": -72.8,
+        "crownRadius": 3.01
+      },
+      {
+        "x": -34.59,
+        "z": -87,
+        "crownRadius": 2.88
+      },
+      {
+        "x": -23.06,
+        "z": -73,
+        "crownRadius": 2.77
+      },
+      {
+        "x": -23.06,
+        "z": -87,
+        "crownRadius": 2.57
+      },
+      {
+        "x": -11.18,
+        "z": -72.8,
+        "crownRadius": 3.15
+      },
+      {
+        "x": -11.53,
+        "z": -87,
+        "crownRadius": 2.84
+      },
+      {
+        "x": 0.35,
+        "z": -72.8,
+        "crownRadius": 3.13
+      },
+      {
+        "x": 0,
+        "z": -87,
+        "crownRadius": 2.83
+      },
+      {
+        "x": 11.53,
+        "z": -73,
+        "crownRadius": 2.78
+      },
+      {
+        "x": 11.53,
+        "z": -87,
+        "crownRadius": 2.85
+      },
+      {
+        "x": 23.41,
+        "z": -72.8,
+        "crownRadius": 3.01
+      },
+      {
+        "x": 23.06,
+        "z": -87,
+        "crownRadius": 2.88
+      },
+      {
+        "x": 34.59,
+        "z": -73,
+        "crownRadius": 2.73
+      },
+      {
+        "x": 34.59,
+        "z": -87,
+        "crownRadius": 2.62
+      },
+      {
+        "x": 46.12,
+        "z": -73,
+        "crownRadius": 2.65
+      },
+      {
+        "x": 46.12,
+        "z": -87,
+        "crownRadius": 2.55
+      },
+      {
+        "x": 57.65,
+        "z": -73,
+        "crownRadius": 2.77
+      },
+      {
+        "x": 57.65,
+        "z": -87,
+        "crownRadius": 2.64
+      },
+      {
+        "x": 69.18,
+        "z": -73,
+        "crownRadius": 2.51
+      },
+      {
+        "x": 68.83,
+        "z": -87.2,
+        "crownRadius": 3.01
+      },
+      {
+        "x": 80.71,
+        "z": -73,
+        "crownRadius": 2.84
+      },
+      {
+        "x": 80.71,
+        "z": -87,
+        "crownRadius": 2.83
+      },
+      {
+        "x": 91.42,
+        "z": -72.12,
+        "crownRadius": 2.56
+      },
+      {
+        "x": 91.89,
+        "z": -87.2,
+        "crownRadius": 3.13
+      },
+      {
+        "x": -47.53,
+        "z": 80.26,
+        "crownRadius": 3.04
+      },
+      {
+        "x": -11.53,
+        "z": 81,
+        "crownRadius": 2.85
+      },
+      {
+        "x": 6.73,
+        "z": 81,
+        "crownRadius": 2.85
+      },
+      {
+        "x": -91,
+        "z": -63.2,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -91,
+        "z": -52,
+        "crownRadius": 2.8
+      },
+      {
+        "x": -91,
+        "z": -40.8,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -91,
+        "z": -29.6,
+        "crownRadius": 2.87
+      },
+      {
+        "x": -91,
+        "z": -18.4,
+        "crownRadius": 2.58
+      },
+      {
+        "x": -91,
+        "z": -7.2,
+        "crownRadius": 2.91
+      },
+      {
+        "x": -91,
+        "z": 4,
+        "crownRadius": 2.77
+      },
+      {
+        "x": -91,
+        "z": 15.2,
+        "crownRadius": 2.88
+      },
+      {
+        "x": -91,
+        "z": 26.4,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -91,
+        "z": 37.6,
+        "crownRadius": 2.82
+      },
+      {
+        "x": -91,
+        "z": 48.8,
+        "crownRadius": 2.79
+      },
+      {
+        "x": -91.2,
+        "z": 55.6,
+        "crownRadius": 2.6
+      },
+      {
+        "x": 86.76,
+        "z": -73.23,
+        "crownRadius": 2.74
+      },
+      {
+        "x": 91,
+        "z": -63.2,
+        "crownRadius": 2.47
+      },
+      {
+        "x": 91,
+        "z": -52,
+        "crownRadius": 2.6
+      },
+      {
+        "x": 91,
+        "z": -40.8,
+        "crownRadius": 2.65
+      },
+      {
+        "x": 91,
+        "z": -29.6,
+        "crownRadius": 2.8
+      },
+      {
+        "x": 90.8,
+        "z": 4.35,
+        "crownRadius": 3.02
+      },
+      {
+        "x": 91,
+        "z": 15.2,
+        "crownRadius": 2.76
+      },
+      {
+        "x": 91,
+        "z": 26.4,
+        "crownRadius": 2.86
+      },
+      {
+        "x": 91,
+        "z": 37.6,
+        "crownRadius": 2.8
+      },
+      {
+        "x": 91,
+        "z": 48.8,
+        "crownRadius": 2.53
+      },
+      {
+        "x": 91,
+        "z": 60,
+        "crownRadius": 2.99
+      },
+      {
+        "x": -24.6,
+        "z": -27.22,
+        "crownRadius": 3.04
+      },
+      {
+        "x": 25.4,
+        "z": -27.22,
+        "crownRadius": 2.99
+      },
+      {
+        "x": -25,
+        "z": -3,
+        "crownRadius": 2.53
+      },
+      {
+        "x": 25,
+        "z": -3,
+        "crownRadius": 2.97
+      },
+      {
+        "x": -32.9,
+        "z": 10.79,
+        "crownRadius": 2.48
+      },
+      {
+        "x": 32.6,
+        "z": 5.22,
+        "crownRadius": 2.57
+      },
+      {
+        "x": -33,
+        "z": 46,
+        "crownRadius": 2.57
+      },
+      {
+        "x": 28.22,
+        "z": 46.4,
+        "crownRadius": 2.78
+      },
+      {
+        "x": -14,
+        "z": 52,
+        "crownRadius": 2.88
+      },
+      {
+        "x": 13.41,
+        "z": 49.67,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -67.65,
+        "z": 12.2,
+        "crownRadius": 3.18
+      },
+      {
+        "x": 69.13,
+        "z": 12.39,
+        "crownRadius": 3
+      },
+      {
+        "x": 63.31,
+        "z": 62.47,
+        "crownRadius": 2.44
+      },
+      {
+        "x": -3.15,
+        "z": 15.41,
+        "crownRadius": 2.39
+      },
+      {
+        "x": 3.1,
+        "z": 48.78,
+        "crownRadius": 2.44
+      }
+    ],
+    "selectedBuilding": null,
+    "selectedFloor": 0
+  },
+  "screenshots": [
+    "v312-01-campus-overview.png",
+    "v312-02-activity-center-roads.png",
+    "v312-03-service-center-roads.png",
+    "v312-04-sports-field-no-trees.png",
+    "v312-05-roadside-trees.png",
+    "v312-06-road-no-lateral-leaves.png",
+    "v312-07-vehicle-road-close.png",
+    "v312-08-car-driving.png",
+    "v312-09-car-turning.png",
+    "v312-10-cars-meeting.png",
+    "v312-11-car-pedestrian.png",
+    "v312-12-parking-area.png",
+    "v312-13-sports-surrounding-green.png",
+    "v312-14-conflict-detection.png"
+  ],
+  "errors": [],
+  "focuses": [
+    {
+      "name": "v312-02-activity-center-roads.png",
+      "x": 44,
+      "y": 6,
+      "z": 23,
+      "d": 62
+    },
+    {
+      "name": "v312-03-service-center-roads.png",
+      "x": 60,
+      "y": 6,
+      "z": -12,
+      "d": 62
+    },
+    {
+      "name": "v312-04-sports-field-no-trees.png",
+      "x": 30,
+      "y": 3,
+      "z": 66,
+      "d": 58
+    },
+    {
+      "name": "v312-05-roadside-trees.png",
+      "x": 0,
+      "y": 4,
+      "z": -73,
+      "d": 52
+    },
+    {
+      "name": "v312-06-road-no-lateral-leaves.png",
+      "x": -60,
+      "y": 3,
+      "z": -80,
+      "d": 46
+    },
+    {
+      "name": "v312-07-vehicle-road-close.png",
+      "x": 98,
+      "y": 3,
+      "z": 0,
+      "d": 42
+    },
+    {
+      "name": "v312-08-car-driving.png",
+      "x": 71.99,
+      "y": 2,
+      "z": -78.25,
+      "d": 26
+    },
+    {
+      "name": "v312-09-car-turning.png",
+      "x": 49.04,
+      "y": 2,
+      "z": 89.36,
+      "d": 24
+    },
+    {
+      "name": "v312-10-cars-meeting.png",
+      "x": 96,
+      "y": 3,
+      "z": 20,
+      "d": 34
+    },
+    {
+      "name": "v312-11-car-pedestrian.png",
+      "x": 0,
+      "y": 3,
+      "z": 84,
+      "d": 40
+    },
+    {
+      "name": "v312-12-parking-area.png",
+      "x": 76,
+      "y": 4,
+      "z": 74,
+      "d": 52
+    },
+    {
+      "name": "v312-13-sports-surrounding-green.png",
+      "x": 46,
+      "y": 4,
+      "z": 46,
+      "d": 60
+    }
+  ],
+  "advances": [
+    25,
+    45,
+    20
+  ],
+  "final": {
+    "devOnly": true,
+    "available": true,
+    "enabled": true,
+    "meshes": 6785,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 15,
+    "placementEntries": 98,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 7,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -28.22,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 21.35,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 7.03,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 59.51,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 13.53,
+        "y": 0.04,
+        "z": 29.43,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 0.96,
+        "y": 0.04,
+        "z": 34.09,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "b6e836f3-9268-4f44-b7a1-0f6d03142af3"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "51e73e5c-f7d1-4437-83be-bc821e158647"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "c56cdaeb-fa5b-4956-9e00-cc35d47b75dd"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "vegetationReport": {
+      "placed": 75,
+      "relocated": 25,
+      "removed": 71,
+      "maxCrownRadius": 3.1846392651764583,
+      "candidates": 146,
+      "audit": {
+        "trees": 75,
+        "counts": {
+          "road": 0,
+          "roadTrunk": 0,
+          "roadCrown": 0,
+          "sports": 0,
+          "building": 0,
+          "entrance": 0,
+          "parking": 0,
+          "pavilion": 0,
+          "pergola": 0,
+          "walkway": 0,
+          "otherTree": 0,
+          "outsideGrass": 0,
+          "other": 0
+        },
+        "details": []
+      },
+      "zones": {
+        "roads": 9,
+        "rectangles": 28,
+        "circles": 39,
+        "polygons": 0,
+        "grassAreas": 2
+      },
+      "abnormalLeafTransforms": 0,
+      "duplicateModels": 0
+    },
+    "trafficReport": {
+      "vehicles": 5,
+      "routes": [
+        {
+          "id": "ring-inner",
+          "length": 714.2,
+          "vehicles": 3,
+          "maxCenterlineDistance": 1.75,
+          "outOfBounds": 0
+        },
+        {
+          "id": "ring-outer",
+          "length": 739.1,
+          "vehicles": 2,
+          "maxCenterlineDistance": 1.93,
+          "outOfBounds": 0
+        }
+      ],
+      "routeOutOfBounds": 0,
+      "vehicleCollisions": 0,
+      "pedestrianCollisions": 0,
+      "laps": 0
+    },
+    "vehicles": [
+      {
+        "route": "ring-inner",
+        "distance": 384.63,
+        "speed": 3.2,
+        "visible": true,
+        "x": 68.71,
+        "y": 0.02,
+        "z": 86.25
+      },
+      {
+        "route": "ring-inner",
+        "distance": 37.78,
+        "speed": 3.5,
+        "visible": true,
+        "x": -58.49,
+        "y": 0.02,
+        "z": -78.25
+      },
+      {
+        "route": "ring-inner",
+        "distance": 209.5,
+        "speed": 3.3,
+        "visible": true,
+        "x": 96.25,
+        "y": 0.02,
+        "z": -61.31
+      },
+      {
+        "route": "ring-outer",
+        "distance": 501.67,
+        "speed": 3.1,
+        "visible": true,
+        "x": -32.75,
+        "y": 0.02,
+        "z": 89.36
+      },
+      {
+        "route": "ring-outer",
+        "distance": 99.45,
+        "speed": 3,
+        "visible": true,
+        "x": 0.07,
+        "y": 0.02,
+        "z": -81.36
+      }
+    ],
+    "trees": [
+      {
+        "x": -91.04,
+        "z": -73,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -92.58,
+        "z": -87.2,
+        "crownRadius": 3.03
+      },
+      {
+        "x": -80.71,
+        "z": -73,
+        "crownRadius": 2.73
+      },
+      {
+        "x": -80.71,
+        "z": -87,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -69.18,
+        "z": -73,
+        "crownRadius": 2.92
+      },
+      {
+        "x": -69.18,
+        "z": -87,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -57.65,
+        "z": -73,
+        "crownRadius": 2.86
+      },
+      {
+        "x": -57.65,
+        "z": -87,
+        "crownRadius": 2.65
+      },
+      {
+        "x": -46.12,
+        "z": -73,
+        "crownRadius": 2.51
+      },
+      {
+        "x": -46.12,
+        "z": -87,
+        "crownRadius": 2.52
+      },
+      {
+        "x": -34.24,
+        "z": -72.8,
+        "crownRadius": 3.01
+      },
+      {
+        "x": -34.59,
+        "z": -87,
+        "crownRadius": 2.88
+      },
+      {
+        "x": -23.06,
+        "z": -73,
+        "crownRadius": 2.77
+      },
+      {
+        "x": -23.06,
+        "z": -87,
+        "crownRadius": 2.57
+      },
+      {
+        "x": -11.18,
+        "z": -72.8,
+        "crownRadius": 3.15
+      },
+      {
+        "x": -11.53,
+        "z": -87,
+        "crownRadius": 2.84
+      },
+      {
+        "x": 0.35,
+        "z": -72.8,
+        "crownRadius": 3.13
+      },
+      {
+        "x": 0,
+        "z": -87,
+        "crownRadius": 2.83
+      },
+      {
+        "x": 11.53,
+        "z": -73,
+        "crownRadius": 2.78
+      },
+      {
+        "x": 11.53,
+        "z": -87,
+        "crownRadius": 2.85
+      },
+      {
+        "x": 23.41,
+        "z": -72.8,
+        "crownRadius": 3.01
+      },
+      {
+        "x": 23.06,
+        "z": -87,
+        "crownRadius": 2.88
+      },
+      {
+        "x": 34.59,
+        "z": -73,
+        "crownRadius": 2.73
+      },
+      {
+        "x": 34.59,
+        "z": -87,
+        "crownRadius": 2.62
+      },
+      {
+        "x": 46.12,
+        "z": -73,
+        "crownRadius": 2.65
+      },
+      {
+        "x": 46.12,
+        "z": -87,
+        "crownRadius": 2.55
+      },
+      {
+        "x": 57.65,
+        "z": -73,
+        "crownRadius": 2.77
+      },
+      {
+        "x": 57.65,
+        "z": -87,
+        "crownRadius": 2.64
+      },
+      {
+        "x": 69.18,
+        "z": -73,
+        "crownRadius": 2.51
+      },
+      {
+        "x": 68.83,
+        "z": -87.2,
+        "crownRadius": 3.01
+      },
+      {
+        "x": 80.71,
+        "z": -73,
+        "crownRadius": 2.84
+      },
+      {
+        "x": 80.71,
+        "z": -87,
+        "crownRadius": 2.83
+      },
+      {
+        "x": 91.42,
+        "z": -72.12,
+        "crownRadius": 2.56
+      },
+      {
+        "x": 91.89,
+        "z": -87.2,
+        "crownRadius": 3.13
+      },
+      {
+        "x": -47.53,
+        "z": 80.26,
+        "crownRadius": 3.04
+      },
+      {
+        "x": -11.53,
+        "z": 81,
+        "crownRadius": 2.85
+      },
+      {
+        "x": 6.73,
+        "z": 81,
+        "crownRadius": 2.85
+      },
+      {
+        "x": -91,
+        "z": -63.2,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -91,
+        "z": -52,
+        "crownRadius": 2.8
+      },
+      {
+        "x": -91,
+        "z": -40.8,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -91,
+        "z": -29.6,
+        "crownRadius": 2.87
+      },
+      {
+        "x": -91,
+        "z": -18.4,
+        "crownRadius": 2.58
+      },
+      {
+        "x": -91,
+        "z": -7.2,
+        "crownRadius": 2.91
+      },
+      {
+        "x": -91,
+        "z": 4,
+        "crownRadius": 2.77
+      },
+      {
+        "x": -91,
+        "z": 15.2,
+        "crownRadius": 2.88
+      },
+      {
+        "x": -91,
+        "z": 26.4,
+        "crownRadius": 2.89
+      },
+      {
+        "x": -91,
+        "z": 37.6,
+        "crownRadius": 2.82
+      },
+      {
+        "x": -91,
+        "z": 48.8,
+        "crownRadius": 2.79
+      },
+      {
+        "x": -91.2,
+        "z": 55.6,
+        "crownRadius": 2.6
+      },
+      {
+        "x": 86.76,
+        "z": -73.23,
+        "crownRadius": 2.74
+      },
+      {
+        "x": 91,
+        "z": -63.2,
+        "crownRadius": 2.47
+      },
+      {
+        "x": 91,
+        "z": -52,
+        "crownRadius": 2.6
+      },
+      {
+        "x": 91,
+        "z": -40.8,
+        "crownRadius": 2.65
+      },
+      {
+        "x": 91,
+        "z": -29.6,
+        "crownRadius": 2.8
+      },
+      {
+        "x": 90.8,
+        "z": 4.35,
+        "crownRadius": 3.02
+      },
+      {
+        "x": 91,
+        "z": 15.2,
+        "crownRadius": 2.76
+      },
+      {
+        "x": 91,
+        "z": 26.4,
+        "crownRadius": 2.86
+      },
+      {
+        "x": 91,
+        "z": 37.6,
+        "crownRadius": 2.8
+      },
+      {
+        "x": 91,
+        "z": 48.8,
+        "crownRadius": 2.53
+      },
+      {
+        "x": 91,
+        "z": 60,
+        "crownRadius": 2.99
+      },
+      {
+        "x": -24.6,
+        "z": -27.22,
+        "crownRadius": 3.04
+      },
+      {
+        "x": 25.4,
+        "z": -27.22,
+        "crownRadius": 2.99
+      },
+      {
+        "x": -25,
+        "z": -3,
+        "crownRadius": 2.53
+      },
+      {
+        "x": 25,
+        "z": -3,
+        "crownRadius": 2.97
+      },
+      {
+        "x": -32.9,
+        "z": 10.79,
+        "crownRadius": 2.48
+      },
+      {
+        "x": 32.6,
+        "z": 5.22,
+        "crownRadius": 2.57
+      },
+      {
+        "x": -33,
+        "z": 46,
+        "crownRadius": 2.57
+      },
+      {
+        "x": 28.22,
+        "z": 46.4,
+        "crownRadius": 2.78
+      },
+      {
+        "x": -14,
+        "z": 52,
+        "crownRadius": 2.88
+      },
+      {
+        "x": 13.41,
+        "z": 49.67,
+        "crownRadius": 2.72
+      },
+      {
+        "x": -67.65,
+        "z": 12.2,
+        "crownRadius": 3.18
+      },
+      {
+        "x": 69.13,
+        "z": 12.39,
+        "crownRadius": 3
+      },
+      {
+        "x": 63.31,
+        "z": 62.47,
+        "crownRadius": 2.44
+      },
+      {
+        "x": -3.15,
+        "z": 15.41,
+        "crownRadius": 2.39
+      },
+      {
+        "x": 3.1,
+        "z": 48.78,
+        "crownRadius": 2.44
+      }
+    ],
+    "selectedBuilding": null,
+    "selectedFloor": 0
+  },
+  "debugEnabled": true,
+  "debugPanelText": "YLSQ DEBUG  (?debug=1)\nMesh 6785 / InstancedMesh 225 / 实例 9538\n楼层管理器 7 / 地面Mesh 15\n空间登记 98 / 冲突 0\n人物 13 / 行走 6\n禁种区 道路9 / 矩形28 / 圆39 / 草坪2\n树木 75 / 重安置 25 / 移除 71\n禁种冲突 0\n车辆 5 / 路线越界 0\n选中楼层 - / 0\n悬停对象: -"
+}

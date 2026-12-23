@@ -1,0 +1,14 @@
+{
+  "total": 46,
+  "walkers": 15,
+  "seated": 18,
+  "standing": 13,
+  "placementEntries": 104,
+  "placementConflicts": 0,
+  "offGround": [],
+  "nearFacility": [],
+  "tooClosePeople": [],
+  "staticNearWalkerPath": [],
+  "walkerPathIssues": [],
+  "walkerMinObstacleGap": 0.399
+}

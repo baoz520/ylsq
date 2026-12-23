@@ -11,13 +11,53 @@ DB_PATH = Path(__file__).parent / "data" / "ylsq.db"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 _lock = threading.Lock()
+_BUSY_TIMEOUT_MS = 10000
+
+
+class _SafeConnection(sqlite3.Connection):
+    """执行失败时立即回滚并关闭连接，避免异常路径把写锁一直攥在手里导致 database is locked。"""
+
+    def _abort(self):
+        try:
+            self.rollback()
+        except sqlite3.Error:
+            pass
+        try:
+            self.close()
+        except sqlite3.Error:
+            pass
+
+    def execute(self, sql, parameters=(), /):
+        try:
+            return super().execute(sql, parameters)
+        except sqlite3.Error:
+            self._abort()
+            raise
+
+    def commit(self):
+        try:
+            return super().commit()
+        except sqlite3.Error:
+            self._abort()
+            raise
+
 
 # ── 连接管理 ──
-def get_db():
-    conn = sqlite3.connect(str(DB_PATH))
+def get_db(safe=True):
+    if safe:
+        conn = sqlite3.connect(str(DB_PATH), timeout=_BUSY_TIMEOUT_MS / 1000, factory=_SafeConnection)
+    else:
+        conn = sqlite3.connect(str(DB_PATH), timeout=_BUSY_TIMEOUT_MS / 1000)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
     conn.execute("PRAGMA foreign_keys=ON")
+    # journal_mode 是持久化设置，已为 WAL 时不再重复切换（切换需要独占锁，并发下会报 database is locked）
+    try:
+        mode = sqlite3.Connection.execute(conn, "PRAGMA journal_mode").fetchone()
+        if not mode or str(mode[0]).lower() != "wal":
+            sqlite3.Connection.execute(conn, "PRAGMA journal_mode=WAL")
+    except sqlite3.Error:
+        pass
     return conn
 
 # ── 建表 ──
@@ -183,7 +223,7 @@ def _ensure_columns(conn):
 
 def init_db():
     with _lock:
-        conn = get_db()
+        conn = get_db(safe=False)
         conn.executescript(SCHEMA)
         _ensure_columns(conn)
         conn.commit()

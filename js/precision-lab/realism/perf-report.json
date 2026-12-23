@@ -1,0 +1,14 @@
+{
+  "fpsBaseline": 35,
+  "fpsNoPeople": 35.4,
+  "fpsNoPeopleNoTraffic": 37.6,
+  "fpsBuildingView": 111,
+  "fpsFloorView": 105.9,
+  "fpsAfterExit": 69.4,
+  "longTasks": {
+    "count": 0,
+    "total": 0,
+    "max": 0
+  },
+  "errors": []
+}

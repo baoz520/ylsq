@@ -1,0 +1,1333 @@
+{
+  "baseline": {
+    "devOnly": true,
+    "available": true,
+    "enabled": false,
+    "meshes": 3320,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 11,
+    "placementEntries": 41,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 7,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -34.94,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -29.02,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -68.53,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 53.02,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -1.13,
+        "y": 0.04,
+        "z": 46.13,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 0.76,
+        "y": 0.05,
+        "z": 27.01,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "0b41a59f-3d32-472b-8098-8a0510800cbb"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "66e9074c-213e-4ec6-bfb6-7dc9d9347ef1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "30611073-022b-4ba8-ac0c-36ec260bedc1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "selectedBuilding": null,
+    "selectedFloor": 0
+  },
+  "rounds": [
+    {
+      "i": 1,
+      "inFloor": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 6.34,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0.61,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 2,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0.02,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 3,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 4,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 5,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 6,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 7,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 8,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 9,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 10,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 11,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 12,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 13,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 14,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 15,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 16,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 17,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 18,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 19,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    },
+    {
+      "i": 20,
+      "inFloor": {
+        "meshes": 3825,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 6,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 1
+      },
+      "back": {
+        "meshes": 3320,
+        "instances": 9538,
+        "maxFloorOffset": 0,
+        "floorOffsets": 0,
+        "tallColumns": 0,
+        "conflicts": 0,
+        "exteriorVisible": 7,
+        "seatedVisible": 3,
+        "offGround": 0,
+        "floor": 0
+      }
+    }
+  ],
+  "screenshots": [
+    "v311-01-floor-no-columns.png",
+    "v311-02-floor-separation.png",
+    "v311-03-building-restored.png",
+    "v311-04-feet-on-ground.png",
+    "v311-05-walking-side.png",
+    "v311-06-seated-bench.png",
+    "v311-07-wheelchair-ground.png",
+    "v311-08-pond-flowerbeds.png",
+    "v311-09-nursing-bed-position.png",
+    "v311-10-furniture-layout.png",
+    "v311-11-conflict-report.png"
+  ],
+  "floorView": {
+    "devOnly": true,
+    "available": true,
+    "enabled": false,
+    "meshes": 3825,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 11,
+    "placementEntries": 41,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 6,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -33.93,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -28.09,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -67.14,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 53.99,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -2.2,
+        "y": 0.04,
+        "z": 45.68,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 1.48,
+        "y": 0.05,
+        "z": 27.97,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "0b41a59f-3d32-472b-8098-8a0510800cbb"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "66e9074c-213e-4ec6-bfb6-7dc9d9347ef1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "30611073-022b-4ba8-ac0c-36ec260bedc1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "selectedBuilding": "A",
+    "selectedFloor": 1
+  },
+  "restored": {
+    "devOnly": true,
+    "available": true,
+    "enabled": false,
+    "meshes": 3320,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 11,
+    "placementEntries": 41,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 7,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -32.7,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -26.95,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -65.43,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 55.18,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -3.51,
+        "y": 0.04,
+        "z": 45.13,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 2.36,
+        "y": 0.05,
+        "z": 29.15,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "0b41a59f-3d32-472b-8098-8a0510800cbb"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "66e9074c-213e-4ec6-bfb6-7dc9d9347ef1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "30611073-022b-4ba8-ac0c-36ec260bedc1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "selectedBuilding": null,
+    "selectedFloor": 0
+  },
+  "roomView": true,
+  "debugSnapshot": {
+    "devOnly": true,
+    "available": true,
+    "enabled": true,
+    "meshes": 3825,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 11,
+    "placementEntries": 41,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 6,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -25.54,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -20.34,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -55.52,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 62.06,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -10.65,
+        "y": 0.04,
+        "z": 41.45,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": 36,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "0b41a59f-3d32-472b-8098-8a0510800cbb"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "66e9074c-213e-4ec6-bfb6-7dc9d9347ef1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "30611073-022b-4ba8-ac0c-36ec260bedc1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "selectedBuilding": "A",
+    "selectedFloor": 1
+  },
+  "anomalies": [
+    "round 1: 返回园区后楼层未复位 0.61"
+  ],
+  "resourceDrift": {
+    "meshesFirst": 3320,
+    "meshesLast": 3320,
+    "instancesFirst": 9538,
+    "instancesLast": 9538
+  },
+  "final": {
+    "devOnly": true,
+    "available": true,
+    "enabled": false,
+    "meshes": 3320,
+    "instanced": 225,
+    "instances": 9538,
+    "buildings": 7,
+    "structureManagers": 7,
+    "groundSurfaces": 11,
+    "placementEntries": 41,
+    "conflicts": [],
+    "exteriorGroups": 7,
+    "exteriorVisible": 7,
+    "seatedVisible": 3,
+    "tallColumns": [],
+    "maxFloorOffset": 0,
+    "floorOffsets": [],
+    "people": [
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.04,
+        "z": -15.05,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -10.66,
+        "y": 0.04,
+        "z": -30,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": -40.99,
+        "y": 0.04,
+        "z": 8,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": 0,
+        "y": 0.03,
+        "z": 72.15,
+        "groundY": 0.035,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": true,
+        "x": -13.88,
+        "y": 0.04,
+        "z": 30.29,
+        "groundY": 0.04,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": true,
+        "x": 0,
+        "y": 0.05,
+        "z": 26,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.01,
+        "y": 0.22,
+        "z": 33.01,
+        "groundY": 0.045,
+        "offGround": 0.178,
+        "seatAnchorId": "0b41a59f-3d32-472b-8098-8a0510800cbb"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -14.63,
+        "y": 0.13,
+        "z": 31.65,
+        "groundY": 0.04,
+        "offGround": 0.088,
+        "seatAnchorId": "66e9074c-213e-4ec6-bfb6-7dc9d9347ef1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": 0.35,
+        "y": 0.12,
+        "z": 17.38,
+        "groundY": 0.04,
+        "offGround": 0.079,
+        "seatAnchorId": "30611073-022b-4ba8-ac0c-36ec260bedc1"
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -4,
+        "y": 0.04,
+        "z": 34,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -2.4,
+        "y": 0.04,
+        "z": 35.2,
+        "groundY": 0.045,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-nurse",
+        "walking": false,
+        "x": 46,
+        "y": 0,
+        "z": 48,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      },
+      {
+        "name": "life-human-elder",
+        "walking": false,
+        "x": -33,
+        "y": 0,
+        "z": 4,
+        "groundY": 0,
+        "offGround": 0,
+        "seatAnchorId": null
+      }
+    ],
+    "selectedBuilding": null,
+    "selectedFloor": 0
+  },
+  "errors": []
+}

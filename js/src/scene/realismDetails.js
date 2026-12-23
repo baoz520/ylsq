@@ -138,6 +138,14 @@ function addBuildingDetails(entry, b, campus, rng) {
   const { group, floorGroups, roof } = entry
   const fh = campus.floorHeight || 3.4
   const H = b.floors * fh
+
+  // V3.1.1：整栋级外观装饰统一挂到 exterior 组，进入楼层剖切时整体隐藏。
+  // 通高构件（H = b.floors * fh）一律不再生成到 group 上，
+  // 分层角柱由 facadeV3.js 的 buildFacadeV3 在各 FloorGroup 内生成。
+  const exterior = new THREE.Group()
+  exterior.name = `building-${b.id}-exterior`
+  exterior.userData = { kind: 'building', id: b.id, structureType: 'exterior' }
+  group.add(exterior)
   const wallH = fh - 0.4
   const glassY = wallH * 0.58 + 0.32
   const count = Math.max(3, Math.round(b.width / 3.4))
@@ -182,25 +190,24 @@ function addBuildingDetails(entry, b, campus, rng) {
     dBox(layer, b.width + 0.5, 0.1, b.depth + 0.5, 0, 0.34, 0, trimMat, { castShadow: false })
   }
 
-  // —— 四角壁柱 + 勒脚 + 雨水管 ——
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    dBox(group, 0.6, H, 0.6, sx * (b.width / 2 - 0.1), H / 2, sz * (b.depth / 2 - 0.1), trimMat)
-  }
-  dBox(group, b.width + 1.0, 0.36, b.depth + 1.0, 0, 0.42, 0, darkMat, { castShadow: false })
-  for (const sx of [-1, 1]) {
-    dCyl(group, 0.09, H - 0.5, sx * (b.width / 2 + 0.34), (H - 0.5) / 2 + 0.4, -b.depth / 2 + 1.0, metalMat)
-    dCyl(group, 0.09, H - 0.5, sx * (b.width / 2 + 0.34), (H - 0.5) / 2 + 0.4, b.depth / 2 - 1.0, metalMat)
-  }
+  // —— 勒脚（整栋级，非通高）——
+  // V3.1.1 修复：原「四角壁柱」是 0.6×H×0.6 的通高柱，挂在 buildingGroup 上，
+  // 楼层剖切时 FloorGroup 隐藏而它仍可见，形成用户反馈的「四根残留高柱」。
+  // facadeV3.js 已按楼层生成 0.48×fh×0.48 的分层角柱，故此处删除重复通高柱。
+  // 同理删除通高雨水管（H - 0.5），V3 立面已有竖向装饰翼墙。
+  dBox(exterior, b.width + 1.0, 0.36, b.depth + 1.0, 0, 0.42, 0, darkMat, { castShadow: false })
 
-  // —— 空调外机（侧面，带格栅）——
+  // —— 空调外机（侧面，带格栅）：按楼层分段，挂到对应 FloorGroup ——
   for (let f = 1; f <= Math.min(b.floors, 3); f++) {
-    const y = (f - 1) * fh + 1.55
+    const layer = floorGroups[f - 1]?.group
+    if (!layer) continue
+    const y = 1.55
     for (const sx of [-1, 1]) {
       const x = sx * (b.width / 2 + 0.5)
       const z = f % 2 ? -b.depth / 4 : b.depth / 4
-      dBox(group, 0.42, 0.62, 0.9, x, y, z, metalMat)
+      dBox(layer, 0.42, 0.62, 0.9, x, y, z, metalMat)
       for (let k = 0; k < 4; k++) {
-        dBox(group, 0.03, 0.42, 0.06, x + sx * 0.22, y, z - 0.3 + k * 0.2, darkMat, { castShadow: false })
+        dBox(layer, 0.03, 0.42, 0.06, x + sx * 0.22, y, z - 0.3 + k * 0.2, darkMat, { castShadow: false })
       }
     }
   }
@@ -227,22 +234,24 @@ function addBuildingDetails(entry, b, campus, rng) {
 
   // —— 入口：门扇分格、门楣灯、台阶、无障碍扶手、门牌边框 ——
   const ez = b.depth / 2
-  dBox(group, 6.2, 2.7, 0.12, 0, 1.35, ez + 0.2, glassMat)
-  for (const x of [-3.1, 0, 3.1]) dBox(group, 0.12, 2.7, 0.16, x, 1.35, ez + 0.27, frameMat)
-  dBox(group, 6.3, 0.14, 0.18, 0, 2.72, ez + 0.27, trimMat)
-  dBox(group, 1.0, 0.12, 0.12, 0, 2.45, ez + 0.34,
+  dBox(exterior, 6.2, 2.7, 0.12, 0, 1.35, ez + 0.2, glassMat)
+  for (const x of [-3.1, 0, 3.1]) dBox(exterior, 0.12, 2.7, 0.16, x, 1.35, ez + 0.27, frameMat)
+  dBox(exterior, 6.3, 0.14, 0.18, 0, 2.72, ez + 0.27, trimMat)
+  dBox(exterior, 1.0, 0.12, 0.12, 0, 2.45, ez + 0.34,
     surface('glass', '#fff0c8', { emissive: '#ffd88a', emissiveIntensity: 0.85 }), { castShadow: false })
   for (let k = 0; k < 3; k++) {
-    dBox(group, 8.4 - k * 0.6, 0.14, 0.5 + k * 0.42, 0, 0.12 + k * 0.06, ez + 2.0 + k * 0.42, trimMat)
+    dBox(exterior, 8.4 - k * 0.6, 0.14, 0.5 + k * 0.42, 0, 0.12 + k * 0.06, ez + 2.0 + k * 0.42, trimMat)
   }
   for (const sx of [-1, 1]) {
-    dCyl(group, 0.045, 0.95, sx * 4.4, 0.6, ez + 1.9, metalMat)
-    dCyl(group, 0.045, 0.95, sx * 4.4, 0.6, ez + 3.1, metalMat)
-    dBox(group, 0.06, 0.06, 1.25, sx * 4.4, 1.06, ez + 2.5, metalMat)
+    dCyl(exterior, 0.045, 0.95, sx * 4.4, 0.6, ez + 1.9, metalMat)
+    dCyl(exterior, 0.045, 0.95, sx * 4.4, 0.6, ez + 3.1, metalMat)
+    dBox(exterior, 0.06, 0.06, 1.25, sx * 4.4, 1.06, ez + 2.5, metalMat)
   }
-  dBox(group, 4.0, 0.94, 0.06, 0, 4.15, ez + 0.28, darkMat, { castShadow: false })
-  dBox(group, 3.7, 0.74, 0.07, 0, 4.15, ez + 0.32, frameMat, { castShadow: false })
-  groundShadow(group, 0, ez + 2.4, 6.2, 2.6, 0.078)
+  dBox(exterior, 4.0, 0.94, 0.06, 0, 4.15, ez + 0.28, darkMat, { castShadow: false })
+  dBox(exterior, 3.7, 0.74, 0.07, 0, 4.15, ez + 0.32, frameMat, { castShadow: false })
+  groundShadow(exterior, 0, ez + 2.4, 6.2, 2.6, 0.078)
+
+  return exterior
 }
 
 // -------------------------------------------------- 3) 场地细节
@@ -505,7 +514,11 @@ export function enhanceCommunity(world, data) {
     const entry = world.entries.get(b.id)
     if (!entry) continue
     const before = countMeshes(entry.group)
-    addBuildingDetails(entry, b, data.campus || { floorHeight: 3.4 }, rng)
+    const exterior = addBuildingDetails(entry, b, data.campus || { floorHeight: 3.4 }, rng)
+    if (exterior) {
+      entry.exterior = exterior
+      world.structureManagers?.get(b.id)?.registerExterior(exterior)
+    }
     buildingDetailMeshes += countMeshes(entry.group) - before
   }
   const site = addSiteDetails(world.root)

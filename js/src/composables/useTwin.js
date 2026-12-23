@@ -10,7 +10,7 @@ import {
   roomMap,
   rooms,
 } from '../data/community'
-import { api, API_BASE, getToken } from '../data/api'
+import { api, API_BASE, getToken, fetchMe } from '../data/api'
 import { loadModuleData, refreshModuleData } from '../data/modules'
 
 const state = reactive({
@@ -30,6 +30,7 @@ const state = reactive({
   apiStatus: 'connecting',
   lastRefresh: '',
   emergencyAlert: null,
+  tcpPopup: null, // 后端 TCP 接收消息弹窗 { text, time }
   // 风险指挥中心图层数据
   deviceByRoom: {}, // room_id -> { online, offline, total }
   taskByRoom: {},   // room_id -> { overdue, processing, done, pending }
@@ -41,12 +42,18 @@ const state = reactive({
 })
 
 let toastTimer = null
+let tcpPopupTimer = null
 let apiPollTimer = null
 let modulePollTimer = null
 let layerPollTimer = null
 let wsSocket = null
 let wsReconnectTimer = null
+let wsWatchdogTimer = null
+let wsLastMsgAt = 0
 let wsStopped = false
+let refreshing = false
+let visibilityHandler = null
+let onlineHandler = null
 let lastKpiHash = ''
 let lastAlertsHash = ''
 let bootstrapped = false
@@ -57,16 +64,48 @@ export async function startTwin() {
   if (bootImpl) await bootImpl()
 }
 
+let lastClickKey = ''
+let lastClickAt = 0
+
+// 点击数据上报：后端按「设置」里的配置把点击内容转发给另一台设备。
+// 静默发送，不阻塞界面；短时间内重复的同一点击只上报一次。
+function reportClick(action, payload = {}) {
+  try {
+    const key = `${action}|${JSON.stringify(payload)}`
+    const now = Date.now()
+    if (key === lastClickKey && now - lastClickAt < 250) return
+    lastClickKey = key
+    lastClickAt = now
+    api.reportClick({ action, ...payload }).catch(() => { /* 后端未连接或未启用时忽略 */ })
+  } catch (_) { /* ignore */ }
+}
+
 // 退出登录或令牌失效时停止轮询与实时连接
 export function stopTwin() {
   bootstrapped = false
   wsStopped = true
+  if (tcpPopupTimer) { clearTimeout(tcpPopupTimer); tcpPopupTimer = null }
   if (apiPollTimer) { clearInterval(apiPollTimer); apiPollTimer = null }
   if (modulePollTimer) { clearInterval(modulePollTimer); modulePollTimer = null }
   if (layerPollTimer) { clearInterval(layerPollTimer); layerPollTimer = null }
   if (wsReconnectTimer) { clearInterval(wsReconnectTimer); wsReconnectTimer = null }
+  if (wsWatchdogTimer) { clearInterval(wsWatchdogTimer); wsWatchdogTimer = null }
+  if (visibilityHandler) {
+    document.removeEventListener('visibilitychange', visibilityHandler)
+    visibilityHandler = null
+  }
+  if (onlineHandler) {
+    window.removeEventListener('online', onlineHandler)
+    onlineHandler = null
+  }
   if (wsSocket) {
-    try { wsSocket.close() } catch (_) { /* ignore */ }
+    try {
+      wsSocket.onopen = null
+      wsSocket.onmessage = null
+      wsSocket.onclose = null
+      wsSocket.onerror = null
+      wsSocket.close()
+    } catch (_) { /* ignore */ }
     wsSocket = null
   }
 }
@@ -112,6 +151,55 @@ export function useTwin() {
 
       // WebSocket 实时连接（优先于 HTTP 轮询）
       connectWS()
+
+      // 连接看门狗：长时间收不到推送（半开连接/休眠唤醒）时主动重建，避免画面与数据停更
+      if (wsWatchdogTimer) clearInterval(wsWatchdogTimer)
+      wsWatchdogTimer = setInterval(() => {
+        if (wsStopped || !getToken()) return
+        const now = Date.now()
+        if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
+          if (now - wsLastMsgAt > 15000) {
+            console.warn('[ws] 超过 15 秒未收到实时推送，重建连接')
+            const stale = wsSocket
+            wsSocket = null
+            try { stale.close() } catch (_) { /* ignore */ }
+            connectWS()
+          }
+          return
+        }
+        if (wsSocket && wsSocket.readyState === WebSocket.CONNECTING) {
+          // 握手长时间未完成（网络半开），强制放弃并重连
+          if (now - wsLastMsgAt > 15000) {
+            const stuck = wsSocket
+            wsSocket = null
+            try { stuck.close() } catch (_) { /* ignore */ }
+            connectWS()
+          }
+          return
+        }
+        if (!wsSocket) connectWS()
+      }, 5000)
+
+      // 页面从后台恢复/网络恢复时立刻刷新数据并检查连接，避免浏览器休眠后一直停在旧画面
+      if (!visibilityHandler) {
+        visibilityHandler = () => {
+          if (wsStopped || typeof document === 'undefined') return
+          if (document.visibilityState && document.visibilityState !== 'visible') return
+          refreshFromAPI()
+          if (!wsSocket || wsSocket.readyState === WebSocket.CLOSED || wsSocket.readyState === WebSocket.CLOSING) {
+            connectWS()
+          }
+        }
+        document.addEventListener('visibilitychange', visibilityHandler)
+      }
+      if (!onlineHandler) {
+        onlineHandler = () => {
+          if (wsStopped) return
+          refreshFromAPI()
+          if (!wsSocket || wsSocket.readyState !== WebSocket.OPEN) connectWS()
+        }
+        window.addEventListener('online', onlineHandler)
+      }
     }
   }
 
@@ -183,52 +271,99 @@ export function useTwin() {
   }
 
   function connectWS() {
-    if (wsSocket) { try { wsSocket.close() } catch (_) { /* ignore */ } }
+    if (wsStopped) return
     const token = getToken()
     if (!token) return
+    // 已有连接正在建立时不要重复创建；已连接则直接复用
+    if (wsSocket && wsSocket.readyState === WebSocket.CONNECTING) return
+    if (wsSocket && wsSocket.readyState === WebSocket.OPEN) return
+    if (wsSocket) {
+      const old = wsSocket
+      wsSocket = null
+      try {
+        old.onopen = null
+        old.onmessage = null
+        old.onclose = null
+        old.onerror = null
+        old.close()
+      } catch (_) { /* ignore */ }
+    }
     const wsBase = API_BASE.replace(/^http/, 'ws')
     const wsUrl = `${wsBase}/ws?token=${encodeURIComponent(token)}`
+    let socket
     try {
-      wsSocket = new WebSocket(wsUrl)
+      socket = new WebSocket(wsUrl)
     } catch (_) {
       scheduleWSReconnect()
       return
     }
-    wsSocket.onopen = () => {
+    wsSocket = socket
+    wsLastMsgAt = Date.now()
+    socket.onopen = () => {
+      if (wsSocket !== socket) return
       state.apiStatus = 'connected'
+      wsLastMsgAt = Date.now()
       state.lastRefresh = new Date().toLocaleTimeString('zh-CN', { hour12: false })
       console.log('[ws] 实时推送已连接')
     }
-    wsSocket.onmessage = (event) => {
+    socket.onmessage = (event) => {
+      if (wsSocket !== socket) return
       try {
         const msg = JSON.parse(event.data)
+        if (msg.type === 'error') {
+          // 令牌失效：先用当前令牌校验/续期（后端会在快过期时下发新令牌），成功则重连，失败由 api 层触发重新登录
+          if (msg.error === 'unauthorized') {
+            fetchMe()
+              .then(() => { if (wsSocket === socket) connectWS() })
+              .catch(() => {})
+          }
+          return
+        }
+        wsLastMsgAt = Date.now()
+        if (msg.type === 'pong') return
         if (msg.type !== 'live') return
         if (msg.kpi) {
           Object.assign(kpi, msg.kpi)
           state.alerts = msg.alerts || state.alerts
           if (msg.time) state.lastRefresh = msg.time
         }
+        if (Array.isArray(msg.tcpEvents) && msg.tcpEvents.length) {
+          // 同一推送批次内优先展示门磁状态，其次「跳过重复/告警」等核心接收结果
+          const priority = (e) => (
+            e.kind === 'door' ? 4
+              : (e.text || '').includes('跳过重复') ? 3
+                : /告警 \d+/.test(e.text || '') ? 2
+                  : (e.text || '').includes('未匹配') ? 1 : 0
+          )
+          const picked = msg.tcpEvents.reduce((best, cur) =>
+            !best || priority(cur) >= priority(best) ? cur : best, null)
+          if (picked?.text) showTcpPopup(picked.text, picked.time, picked.kind, picked.state)
+        }
         state.apiStatus = 'connected'
       } catch (_) { /* ignore malformed */ }
     }
-    wsSocket.onclose = () => {
-      if (state.apiStatus === 'connected') state.apiStatus = 'disconnected'
-      wsSocket = null
+    socket.onclose = () => {
+      if (wsSocket === socket) {
+        wsSocket = null
+        if (state.apiStatus === 'connected') state.apiStatus = 'disconnected'
+      }
       if (!wsStopped) scheduleWSReconnect()
     }
-    wsSocket.onerror = () => {
-      wsSocket?.close()
+    socket.onerror = () => {
+      if (wsSocket !== socket) return
+      try { socket.close() } catch (_) { /* ignore */ }
     }
   }
 
   function scheduleWSReconnect() {
-    if (wsStopped || !getToken() || wsReconnectTimer) return
+    if (wsStopped || wsReconnectTimer) return
     wsReconnectTimer = setInterval(() => {
-      if (wsSocket && wsSocket.readyState === WebSocket.OPEN) {
+      if (wsStopped || !getToken()) {
         clearInterval(wsReconnectTimer)
         wsReconnectTimer = null
         return
       }
+      if (wsSocket && (wsSocket.readyState === WebSocket.OPEN || wsSocket.readyState === WebSocket.CONNECTING)) return
       connectWS()
     }, 5000)
   }
@@ -241,7 +376,21 @@ export function useTwin() {
       .filter((r) => r.buildingId === state.buildingId && r.floor === state.floor)
       .sort((a, b) => a.number.localeCompare(b.number))
   })
-  const openAlerts = computed(() => state.alerts.filter((a) => a.status !== '已闭环'))
+  // 待处置事件：按最新收到 → 最旧排序（告警编号随接收时间递增，编号大者为最新；同编号再按时间兜底）
+  const _alertSeq = (a) => {
+    const m = /^AL-(\d+)$/.exec(String(a?.id || ''))
+    return m ? Number(m[1]) : 0
+  }
+  const openAlerts = computed(() =>
+    state.alerts
+      .filter((a) => a.status !== '已闭环')
+      .slice()
+      .sort((x, y) => {
+        const diff = _alertSeq(y) - _alertSeq(x)
+        if (diff !== 0) return diff
+        return String(y.time || '').localeCompare(String(x.time || ''))
+      }),
+  )
   const buildingAlerts = computed(() =>
     state.buildingId ? state.alerts.filter((a) => a.roomId.startsWith(`${state.buildingId}-`)) : [],
   )
@@ -261,9 +410,28 @@ export function useTwin() {
     toastTimer = setTimeout(() => (state.toast = ''), 2600)
   }
 
+  // 后端 TCP 接收消息弹窗（门磁状态或原始日志行，8 秒后自动关闭，可手动关闭）
+  function showTcpPopup(text, time, kind = '', doorState = '') {
+    state.tcpPopup = {
+      text,
+      time: time || new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+      kind,
+      doorState,
+    }
+    clearTimeout(tcpPopupTimer)
+    tcpPopupTimer = setTimeout(() => (state.tcpPopup = null), 8000)
+  }
+
+  function closeTcpPopup() {
+    clearTimeout(tcpPopupTimer)
+    tcpPopupTimer = null
+    state.tcpPopup = null
+  }
+
   // 预留：打开指定楼栋的房顶信息弹窗（数据接入后，这里直接把真实数据塞进 roofInfos）
   function openRoofInfo(id) {
     state.roofInfoId = id
+    reportClick('roof', { buildingId: id, label: `${buildings.find((b) => b.id === id)?.name || id} · 屋顶信息` })
   }
 
   function closeRoofInfo() {
@@ -275,16 +443,27 @@ export function useTwin() {
       if (state.floor || state.roomId) {
         state.floor = 0
         state.roomId = ''
+        reportClick('building', {
+          buildingId: state.buildingId, floor: 0,
+          buildingName: selectedBuilding.value?.name || '',
+          label: `${selectedBuilding.value?.name || id} · 楼栋全景`,
+        })
         return
       }
       state.buildingId = ''
       state.floor = 0
       state.roomId = ''
+      reportClick('clear', { buildingId: '', floor: 0, roomId: '', label: '社区全景' })
       return
     }
     state.buildingId = id
     state.floor = 0
     state.roomId = ''
+    reportClick('building', {
+      buildingId: state.buildingId, floor: 0,
+      buildingName: selectedBuilding.value?.name || '',
+      label: selectedBuilding.value?.name || id,
+    })
   }
 
   // 从空间树 / 三维楼层板直接进入某层，避免重复点击楼栋时被取消选中
@@ -293,11 +472,21 @@ export function useTwin() {
     state.buildingId = buildingId
     state.floor = same ? 0 : floor
     state.roomId = ''
+    reportClick('floor', {
+      buildingId, floor: state.floor || floor,
+      buildingName: selectedBuilding.value?.name || '',
+      label: `${selectedBuilding.value?.name || buildingId} ${state.floor || floor}F`,
+    })
   }
 
   function selectFloor(floor) {
     state.floor = state.floor === floor ? 0 : floor
     state.roomId = ''
+    reportClick('floor', {
+      buildingId: state.buildingId, floor: state.floor || floor,
+      buildingName: selectedBuilding.value?.name || '',
+      label: `${selectedBuilding.value?.name || state.buildingId} ${state.floor || floor}F`,
+    })
   }
 
   function selectRoom(id) {
@@ -306,16 +495,22 @@ export function useTwin() {
     state.buildingId = room.buildingId
     state.floor = room.floor
     state.roomId = room.id
+    reportClick('room', {
+      roomId: room.id, buildingId: room.buildingId, floor: room.floor,
+      label: room.number || room.id,
+    })
   }
 
   function clear() {
     state.buildingId = ''
     state.floor = 0
     state.roomId = ''
+    reportClick('clear', { buildingId: '', floor: 0, roomId: '', label: '社区全景' })
   }
 
   function openRoomView(id) {
     state.roomViewId = id
+    reportClick('roomView', { roomId: id, label: `${roomMap.get(id)?.number || id} · 房间视图` })
   }
 
   function closeRoomView() {
@@ -326,10 +521,12 @@ export function useTwin() {
     state.layer = layer
     // 进入热力图层时按需加载/刷新热力数据
     if (layer === 'heat') reloadHeat()
+    reportClick('layer', { layer, label: `切换图层 · ${layer}` })
   }
 
   function setModule(module) {
     state.module = module
+    reportClick('module', { module, label: `切换模块 · ${module}` })
   }
 
   function roomAlerts(roomId) {
@@ -355,6 +552,10 @@ export function useTwin() {
     if (next === '已派单') alert.handler = '值班护工 · 李敏'
     if (next === '已闭环') alert.handler = alert.handler || '值班护工 · 李敏'
     notify(`${alert.id} 已更新为「${next}」`)
+    reportClick('alert', {
+      alertId: alert.id, roomId: alert.roomId, status: next,
+      label: `${alert.id} ${alert.type} → ${next}`,
+    })
   }
 
   // 删除告警（内存 + 事件库），用于清理测试/无效告警
@@ -369,6 +570,7 @@ export function useTwin() {
     }
     if (idx >= 0) state.alerts.splice(idx, 1)
     notify(`告警 ${id} 已删除`)
+    reportClick('alert', { alertId: id, status: '已删除', label: `${id} 已删除` })
     return true
   }
 
@@ -408,11 +610,15 @@ export function useTwin() {
     }
 
     notify(`${room.number} 呼叫已发送，护工将在 3 分钟内到达`)
+    reportClick('call', { roomId: room.id, buildingId: room.buildingId, floor: room.floor, label: `${room.number} 发起呼叫` })
   }
 
   // 从后端 API 刷新实时数据（KPI、告警、房间遥测、房顶信息）
   // 不重建空间树，避免丢失用户当前的楼层/房间选中状态
   async function refreshFromAPI() {
+    // 上一轮还没返回时跳过本轮，避免后端短暂卡顿时请求越积越多
+    if (refreshing) return
+    refreshing = true
     try {
       const [kpiData, alertsData, roomsData, roofData] = await Promise.all([
         api.getKpi(),
@@ -486,6 +692,8 @@ export function useTwin() {
     } catch (err) {
       state.apiStatus = 'disconnected'
       console.warn('[api] 定时刷新失败，保留本地数据 ⚠️', err.message)
+    } finally {
+      refreshing = false
     }
   }
 
@@ -509,6 +717,7 @@ export function useTwin() {
     heatByRoom,
     reloadHeat,
     notify,
+    closeTcpPopup,
     selectBuilding,
     selectFloor,
     selectFloorOf,
